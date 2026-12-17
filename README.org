@@ -1,0 +1,9 @@
+#+author: conao3
+
+* gwscli.el
+Read, organize and draft Gmail messages and Google Calendar events from Emacs, through Google's [[https://developers.google.com/workspace/guides/workspace-cli][gwscli]] (Google Workspace CLI).
+
+This package is in development and has no code yet.  Until it's ready, use [[https://github.com/conao3/gog.el][gog.el]], which does the same through the gog CLI.
+
+* License
+GPL-3.0.  See [[file:LICENSE][LICENSE]].
