@@ -1,0 +1,13 @@
+.claude-dev
+.dir-locals.el
+.elpaignore
+.github
+.gitignore
+.keg
+AGENTS.md
+Keg
+Makefile
+docs
+flake.lock
+flake.nix
+test

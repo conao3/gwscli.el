@@ -1,0 +1,9 @@
+;; Keg
+
+(source gnu melpa)
+
+(package
+ (gwscli
+  (recipe . (gwscli :fetcher github :repo "conao3/gwscli.el"))))
+
+(dev-dependency cort)
