@@ -1,0 +1,77 @@
+#!/bin/sh
+# Deterministic offline stand-in for the gwscli command-line client.
+
+set -eu
+
+here=$(CDPATH= cd -- "$(dirname -- "$0")" && pwd)
+fixtures="$here/fixtures"
+
+if [ -n "${GWSCLI_FAKE_DIR:-}" ] && [ -d "$GWSCLI_FAKE_DIR" ]; then
+  printf '%s\n' "$*" >> "$GWSCLI_FAKE_DIR/calls"
+fi
+
+mode="${GWSCLI_FAKE_MODE:-}"
+prev=""
+for arg in "$@"; do
+  if [ "$prev" = "--fake-mode" ]; then
+    mode="$arg"
+    prev=""
+    continue
+  fi
+  case "$arg" in
+    --fake-mode=*)
+      mode="${arg#--fake-mode=}"
+      ;;
+    --fake-mode)
+      prev="--fake-mode"
+      ;;
+  esac
+done
+
+if [ -z "$mode" ]; then
+  mode="ok"
+fi
+
+case "$mode" in
+  ok)
+    printf '%s\n' '{"threads":[{"id":"thread-1","from":"you@example.com","snippet":"Project review"}]}'
+    exit 0
+    ;;
+  empty)
+    cat "$fixtures/ok-empty.json"
+    exit 0
+    ;;
+  empty-array)
+    printf '%s\n' '[]'
+    exit 0
+    ;;
+  mcp-error|mcp-error-1)
+    cat "$fixtures/mcp-error.json"
+    exit 1
+    ;;
+  mcp-error-0)
+    cat "$fixtures/mcp-error.json"
+    exit 0
+    ;;
+  exit-1-clean-json)
+    cat "$fixtures/ok-empty.json"
+    exit 1
+    ;;
+  invalid-json)
+    cat "$fixtures/invalid-json.txt"
+    exit 0
+    ;;
+  invalid-json-1)
+    cat "$fixtures/invalid-json.txt"
+    printf '%s\n' 'Transport stream closed unexpectedly' >&2
+    exit 1
+    ;;
+  missing)
+    printf '%s\n' 'gwscli: executable not available in fake harness' >&2
+    exit 127
+    ;;
+  *)
+    printf 'Unknown fake-gwscli mode: %s\n' "$mode" >&2
+    exit 2
+    ;;
+esac
