@@ -1,9 +1,94 @@
 #+author: conao3
 
-* gwscli.el
-Read, organize and draft Gmail messages and Google Calendar events from Emacs, through Google's [[https://developers.google.com/workspace/guides/workspace-cli][gwscli]] (Google Workspace CLI).
+#+html: <p align="center"><img src="docs/assets/banner.png" alt="gwscli.el: Planned Emacs frontend for Gmail and Google Calendar via gwscli" width="880"></p>
 
-This package is in development and has no code yet.  Until it's ready, use [[https://github.com/conao3/gog.el][gog.el]], which does the same through the gog CLI.
+#+html: <p align="center"><strong>Planned Emacs frontend for Gmail and Google Calendar via gwscli</strong></p>
+
+#+html: <p align="center"><a href="https://elispore.conao3.com/?q=repo:conao3/gwscli.el"><img src="https://img.shields.io/badge/elispore-gwscli.el-c96442" alt="elispore"></a> <a href="https://github.com/conao3/gwscli.el/actions/workflows/ci.yml"><img src="https://github.com/conao3/gwscli.el/actions/workflows/ci.yml/badge.svg?branch=master" alt="CI"></a> <a href="LICENSE"><img src="https://img.shields.io/github/license/conao3/gwscli.el" alt="License: GPL-3.0-or-later"></a> <a href="gwscli.el"><img src="https://img.shields.io/badge/Emacs-31.1%2B-7F5AB6" alt="Emacs 31.1+"></a> <a href="https://github.com/conao3/gwscli.el/stargazers"><img src="https://img.shields.io/github/stars/conao3/gwscli.el?style=flat" alt="GitHub stars"></a></p>
+
+#+html: <p align="center"><a href="#description">Description</a> | <a href="#status-and-scope">Status and Scope</a> | <a href="#install">Install</a> | <a href="#development">Development</a> | <a href="#license">License</a></p>
+
+#+html: <h1>gwscli.el</h1>
+
+* Description
+Checking Gmail threads and upcoming Google Calendar events usually forces a switch to browser tabs, while custom API scripts make you manage OAuth client state yourself.  =gwscli.el= brings those workflows into Emacs buffers on top of Google's official [[https://developers.google.com/workspace/guides/workspace-cli][Google Workspace CLI]] (=gwscli=), with target entry points such as:
+
+#+begin_example
+  M-x gwscli-mail RET in:inbox RET
+  M-x gwscli-calendar
+  M-x gwscli-dashboard
+#+end_example
+
+This package is currently *in development*: the core package skeleton, security boundary utilities, MCP JSON response decoder, offline =cort= test suite, and Nix/CI quality gates are in place, while the interactive mail, calendar, and dashboard buffers are scheduled for the next implementation wave.
+
+** Name and relationship to gog.el
+The name comes directly from =gwscli=, Google's official command-line MCP client for Google Workspace endpoints (=*.googleapis.com/mcp/v1=).
+
+=gwscli.el= succeeds [[https://github.com/conao3/gog.el][gog.el]] (now archived), which built the same Emacs workflow on the community =gog= CLI.  Because =gwscli= speaks to Google's remote Workspace MCP servers, several protocol and scope details differ from =gog.el=:
+
+- =gwscli= returns tool failures as MCP =isError: true= JSON envelopes with exit status =1=, rather than distinct exit codes for empty results or missing credentials.
+- =gwscli= omits mail-sending and draft-deletion commands from its official Gmail tool list, prompts on standard input (=ALLOW_ONCE= / =DENY_ONCE=) before sensitive mutations, and provides no built-in multi-account switch flag.
+
+** Safety boundaries
+- =gwscli.el= never sends mail: composed messages and replies will only be saved as Gmail drafts, =gwscli--forbid-send= blocks Emacs mail-sending hooks, and =gwscli--validate-args= rejects any =send=-prefixed CLI action.
+- OAuth setup and token storage remain delegated to =gwscli=.  Passing =--oauth_token= on the command line is rejected so bearer tokens never appear in local process tables.
+
+* Status and Scope
+Implemented today in =gwscli.el=:
+
+- Package metadata, user options (=gwscli-program=, =gwscli-process-timeout=, =gwscli-process-max=), and structured error type =gwscli-error=.
+- Argument-list subprocess runner (=gwscli--exec=), outbound-send and =--oauth_token= argument guards, and =gwscli--forbid-send=.
+- Strict MCP/JSON response decoder (=gwscli--decode-response=) rejecting malformed JSON, non-zero exit codes, and =isError: true= envelopes.
+- HTTP/HTTPS URL allowlist (=gwscli--safe-url-p=, =gwscli--validate-url=), control and Unicode BiDi stripping (=gwscli--sanitize-oneline=), =%= header escaping (=gwscli--escape-header-line=), and private =#o600= temporary files (=gwscli--with-temp-file=).
+- Offline deterministic =cort= regression suite (=test/gwscli-tests.el=) backed by =test/fake-gwscli=.
+
+Planned next:
+
+- =gwscli-mail.el= (thread search, folded thread reader, and =message-mode= draft saving).
+- =gwscli-calendar.el= (agenda list, event details, and event mutations).
+- =gwscli-dashboard.el= (combined unread mail and upcoming calendar view).
+
+* Install
+=gwscli.el= requires Emacs 31.1 or later, [[https://github.com/conao3/vow.el][vow.el]], and an authenticated =gwscli= installation:
+
+#+begin_src shell
+  gwscli auth setup --oauth_client_file=~/Downloads/client_secret.json
+  gwscli auth login gmail calendar
+#+end_src
+
+Install =vow= first, then =gwscli.el= with =leaf= =:vc=:
+
+#+begin_src emacs-lisp
+  (leaf vow
+    :vc (:url "https://github.com/conao3/vow.el"))
+
+  (leaf gwscli
+    :vc (:url "https://github.com/conao3/gwscli.el"))
+#+end_src
+
+With Nix flakes enabled, you can also launch an isolated Emacs 31.1 session with =gwscli= preloaded:
+
+#+begin_src shell
+  nix run .
+#+end_src
+
+* Development
+Run all lints, unit tests, minimum-Emacs checks, formatting checks, and package builds through Nix:
+
+#+begin_src shell
+  nix develop --command make check
+  nix build --no-link
+  nix fmt -- --ci
+  nix flake check
+#+end_src
+
+Releases run from GitHub Actions via =workflow_dispatch= on =master=:
+
+#+begin_src shell
+  gh workflow run release.yml -f version_bump=minor
+#+end_src
+
+See [[file:AGENTS.md][AGENTS.md]] for module boundaries, UI invariants, and security rules.
 
 * License
-GPL-3.0.  See [[file:LICENSE][LICENSE]].
+GPL-3.0-or-later.  See [[file:LICENSE][LICENSE]].
