@@ -1,0 +1,5 @@
+{"events":[
+{"id":"e-review","summary":"Release review","location":"Room 3","description":"<p>Agenda: <a href=\"https://example.com/agenda\">open the agenda</a></p>","start":{"dateTime":"@TODAY@T13:00:00@OFFSET@"},"end":{"dateTime":"@TODAY@T14:00:00@OFFSET@"},"status":"confirmed","organizer":{"displayName":"Aiko Tanaka","email":"aiko@example.com"},"attendees":[{"displayName":"Aiko Tanaka","email":"aiko@example.com","responseStatus":"accepted"},{"email":"you@example.com","self":true,"responseStatus":"needsAction"}],"conferenceData":{"videoEntryPoint":{"uri":"https://meet.google.com/abc-defg-hij"}},"htmlLink":"https://calendar.google.com/calendar/event?eid=e-review"},
+{"id":"e-offsite","summary":"オフサイト","start":{"date":"@TODAY@"},"end":{"date":"@DAY2@"},"status":"confirmed","htmlLink":"https://calendar.google.com/calendar/event?eid=e-offsite"},
+{"id":"e-cancelled","summary":"Cancelled sync","start":{"date":"@TODAY@"},"end":{"date":"@TOMORROW@"},"status":"cancelled"}
+]}

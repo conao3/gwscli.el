@@ -1,0 +1,6 @@
+{"labels":[
+{"labelId":"INBOX","name":"INBOX","labelType":"SYSTEM"},
+{"labelId":"STARRED","name":"STARRED","labelType":"SYSTEM"},
+{"labelId":"Label_1","name":"Work","labelType":"USER"},
+{"labelId":"Label_2","name":"Travel","labelType":"USER"}
+]}

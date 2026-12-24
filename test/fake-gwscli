@@ -10,6 +10,58 @@ if [ -n "${GWSCLI_FAKE_DIR:-}" ] && [ -d "$GWSCLI_FAKE_DIR" ]; then
   printf '%s\n' "$*" >> "$GWSCLI_FAKE_DIR/calls"
 fi
 
+# Print FILE with its date placeholders filled in.  GWSCLI_FAKE_TODAY pins the
+# date for tests.
+day() {
+  date -d "$today $1 day" +%F 2>/dev/null ||
+    date -j -v"$1"d -f %Y-%m-%d "$today" +%F
+}
+
+show() {
+  today="${GWSCLI_FAKE_TODAY:-$(date +%F)}"
+  sed -e "s/@TODAY@/$today/g" -e "s/@YESTERDAY@/$(day -1)/g" \
+    -e "s/@TOMORROW@/$(day +1)/g" -e "s/@DAY2@/$(day +2)/g" \
+    -e "s/@OFFSET@/$(date +%z)/g" "$fixtures/demo/$1"
+}
+
+# Ask for an approval the way gwscli does, without a final newline.
+approve() {
+  printf 'Allow this app to use %s?\napproval_choice\n' "$1" >&2
+  printf "(Options: Allow once, Don't allow): " >&2
+  answer=""
+  read -r answer || true
+  if [ -n "${GWSCLI_FAKE_DIR:-}" ]; then
+    printf '%s\n' "$answer" >> "$GWSCLI_FAKE_DIR/answers"
+  fi
+  if [ "$answer" != "ALLOW_ONCE" ]; then
+    printf '{\n  "content": [{"type": "text", "text": "The user denied the action."}],\n  "isError": true\n}\n' >&2
+    exit 1
+  fi
+}
+
+demo() {
+  case "$1 $2" in
+    "gmail search_threads") show search_threads.json ;;
+    "gmail get_thread") show get_thread.json ;;
+    "gmail list_labels") show list_labels.json ;;
+    "gmail create_draft"|"gmail update_draft") show draft.json ;;
+    "calendar list_calendars") show list_calendars.json ;;
+    "calendar list_events")
+      for arg in "$@"; do
+        case "$arg" in
+          --calendarId=*) show "events-${arg#--calendarId=}.json" ;;
+        esac
+      done
+      ;;
+    "calendar get_event") show get_event.json ;;
+    "gmail trash_thread"|"calendar delete_event")
+      approve "$2"
+      printf '{}\n'
+      ;;
+    *) printf '{}\n' ;;
+  esac
+}
+
 mode="${GWSCLI_FAKE_MODE:-}"
 prev=""
 for arg in "$@"; do
@@ -64,6 +116,30 @@ case "$mode" in
   invalid-json-1)
     cat "$fixtures/invalid-json.txt"
     printf '%s\n' 'Transport stream closed unexpectedly' >&2
+    exit 1
+    ;;
+  demo)
+    demo "$@"
+    exit 0
+    ;;
+  approval)
+    approve "$2"
+    printf '{}\n'
+    exit 0
+    ;;
+  stdin-eof)
+    cat > /dev/null
+    printf '%s\n' '{"eof":true}'
+    exit 0
+    ;;
+  silent)
+    exit 0
+    ;;
+  hang)
+    exec tail -f /dev/null
+    ;;
+  error-*)
+    cat "$fixtures/errors/${mode#error-}.txt" >&2
     exit 1
     ;;
   missing)

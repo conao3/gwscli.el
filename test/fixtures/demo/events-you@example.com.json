@@ -1,0 +1,4 @@
+{"events":[
+{"id":"e-focus","summary":"Write the design note","start":{"dateTime":"@TODAY@T09:00:00@OFFSET@"},"end":{"dateTime":"@TODAY@T10:30:00@OFFSET@"},"status":"confirmed","htmlLink":"https://calendar.google.com/calendar/event?eid=e-focus"},
+{"id":"e-dentist","summary":"Dentist","location":"Main Street 5","start":{"dateTime":"@TOMORROW@T15:00:00@OFFSET@"},"end":{"dateTime":"@TOMORROW@T16:00:00@OFFSET@"},"status":"confirmed","htmlLink":"https://calendar.google.com/calendar/event?eid=e-dentist"}
+]}

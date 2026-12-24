@@ -1,0 +1,605 @@
+{
+  "create_draft": {
+    "input": {
+      "attachments": [
+        {
+          "content": "string",
+          "filename": "string",
+          "id": "string",
+          "inline": "boolean",
+          "mimeType": "string"
+        }
+      ],
+      "bcc": [
+        "string"
+      ],
+      "body": "string",
+      "cc": [
+        "string"
+      ],
+      "htmlBody": "string",
+      "includeSignature": "boolean",
+      "replyToMessageId": "string",
+      "subject": "string",
+      "to": [
+        "string"
+      ]
+    },
+    "output": {
+      "bccRecipients": [
+        "string"
+      ],
+      "ccRecipients": [
+        "string"
+      ],
+      "date": "string",
+      "htmlBody": "string",
+      "id": "string",
+      "labelIds": [
+        "string"
+      ],
+      "messageId": "string",
+      "plaintextBody": "string",
+      "raw": "string",
+      "sender": "string",
+      "snippet": "string",
+      "subject": "string",
+      "threadId": "string",
+      "toRecipients": [
+        "string"
+      ],
+      "viewUrl": "string"
+    },
+    "readOnly": false,
+    "required": []
+  },
+  "forward": {
+    "input": {
+      "attachments": [
+        {
+          "content": "string",
+          "filename": "string",
+          "id": "string",
+          "inline": "boolean",
+          "mimeType": "string"
+        }
+      ],
+      "bcc": [
+        "string"
+      ],
+      "cc": [
+        "string"
+      ],
+      "forwardText": "string",
+      "htmlBody": "string",
+      "includeSignature": "boolean",
+      "messageId": "string",
+      "to": [
+        "string"
+      ]
+    },
+    "output": {
+      "addressDisplayNames": [
+        {
+          "displayName": "string",
+          "emailAddress": "string"
+        }
+      ],
+      "attachmentIds": [
+        "string"
+      ],
+      "attachments": [
+        {
+          "filename": "string",
+          "id": "string",
+          "mimeType": "string",
+          "partId": "string"
+        }
+      ],
+      "bccRecipients": [
+        "string"
+      ],
+      "ccRecipients": [
+        "string"
+      ],
+      "date": "string",
+      "historyId": "string",
+      "htmlBody": "string",
+      "id": "string",
+      "internalDate": "string",
+      "labelIds": [
+        "string"
+      ],
+      "originalMessageId": "string",
+      "plaintextBody": "string",
+      "raw": "string",
+      "sender": "string",
+      "sizeEstimate": "integer",
+      "snippet": "string",
+      "subject": "string",
+      "threadId": "string",
+      "toRecipients": [
+        "string"
+      ],
+      "viewUrl": "string"
+    },
+    "readOnly": false,
+    "required": [
+      "messageId"
+    ]
+  },
+  "get_message": {
+    "input": {
+      "messageFormat": "string",
+      "messageId": "string"
+    },
+    "output": {
+      "addressDisplayNames": [
+        {
+          "displayName": "string",
+          "emailAddress": "string"
+        }
+      ],
+      "attachmentIds": [
+        "string"
+      ],
+      "attachments": [
+        {
+          "filename": "string",
+          "id": "string",
+          "mimeType": "string",
+          "partId": "string"
+        }
+      ],
+      "bccRecipients": [
+        "string"
+      ],
+      "ccRecipients": [
+        "string"
+      ],
+      "date": "string",
+      "historyId": "string",
+      "htmlBody": "string",
+      "id": "string",
+      "internalDate": "string",
+      "labelIds": [
+        "string"
+      ],
+      "originalMessageId": "string",
+      "plaintextBody": "string",
+      "raw": "string",
+      "sender": "string",
+      "sizeEstimate": "integer",
+      "snippet": "string",
+      "subject": "string",
+      "threadId": "string",
+      "toRecipients": [
+        "string"
+      ],
+      "viewUrl": "string"
+    },
+    "readOnly": true,
+    "required": [
+      "messageId"
+    ]
+  },
+  "get_thread": {
+    "input": {
+      "messageFormat": "string",
+      "threadId": "string"
+    },
+    "output": {
+      "id": "string",
+      "messageCount": "integer",
+      "messages": [
+        {
+          "addressDisplayNames": [
+            {
+              "displayName": "string",
+              "emailAddress": "string"
+            }
+          ],
+          "attachmentIds": [
+            "string"
+          ],
+          "attachments": [
+            {
+              "filename": "string",
+              "id": "string",
+              "mimeType": "string",
+              "partId": "string"
+            }
+          ],
+          "bccRecipients": [
+            "string"
+          ],
+          "ccRecipients": [
+            "string"
+          ],
+          "date": "string",
+          "historyId": "string",
+          "htmlBody": "string",
+          "id": "string",
+          "internalDate": "string",
+          "labelIds": [
+            "string"
+          ],
+          "originalMessageId": "string",
+          "plaintextBody": "string",
+          "raw": "string",
+          "sender": "string",
+          "sizeEstimate": "integer",
+          "snippet": "string",
+          "subject": "string",
+          "threadId": "string",
+          "toRecipients": [
+            "string"
+          ],
+          "viewUrl": "string"
+        }
+      ],
+      "viewUrl": "string"
+    },
+    "readOnly": true,
+    "required": [
+      "threadId"
+    ]
+  },
+  "label_thread": {
+    "input": {
+      "labelIds": [
+        "string"
+      ],
+      "threadId": "string"
+    },
+    "output": {},
+    "readOnly": false,
+    "required": [
+      "threadId",
+      "labelIds"
+    ]
+  },
+  "list_labels": {
+    "input": {},
+    "output": {
+      "labels": [
+        {
+          "color": {
+            "backgroundColor": "string",
+            "textColor": "string"
+          },
+          "colorPreset": "string",
+          "labelId": "string",
+          "labelListVisibility": "string",
+          "labelType": "string",
+          "messageListVisibility": "string",
+          "messagesTotal": "integer",
+          "messagesUnread": "integer",
+          "name": "string",
+          "threadsTotal": "integer",
+          "threadsUnread": "integer"
+        }
+      ]
+    },
+    "readOnly": true,
+    "required": []
+  },
+  "reply": {
+    "input": {
+      "attachments": [
+        {
+          "content": "string",
+          "filename": "string",
+          "id": "string",
+          "inline": "boolean",
+          "mimeType": "string"
+        }
+      ],
+      "bcc": [
+        "string"
+      ],
+      "body": "string",
+      "cc": [
+        "string"
+      ],
+      "htmlBody": "string",
+      "includeSignature": "boolean",
+      "messageId": "string",
+      "replyAll": "boolean",
+      "to": [
+        "string"
+      ]
+    },
+    "output": {
+      "addressDisplayNames": [
+        {
+          "displayName": "string",
+          "emailAddress": "string"
+        }
+      ],
+      "attachmentIds": [
+        "string"
+      ],
+      "attachments": [
+        {
+          "filename": "string",
+          "id": "string",
+          "mimeType": "string",
+          "partId": "string"
+        }
+      ],
+      "bccRecipients": [
+        "string"
+      ],
+      "ccRecipients": [
+        "string"
+      ],
+      "date": "string",
+      "historyId": "string",
+      "htmlBody": "string",
+      "id": "string",
+      "internalDate": "string",
+      "labelIds": [
+        "string"
+      ],
+      "originalMessageId": "string",
+      "plaintextBody": "string",
+      "raw": "string",
+      "sender": "string",
+      "sizeEstimate": "integer",
+      "snippet": "string",
+      "subject": "string",
+      "threadId": "string",
+      "toRecipients": [
+        "string"
+      ],
+      "viewUrl": "string"
+    },
+    "readOnly": false,
+    "required": [
+      "messageId"
+    ]
+  },
+  "search_threads": {
+    "input": {
+      "includeTrash": "boolean",
+      "pageSize": "integer",
+      "pageToken": "string",
+      "query": "string",
+      "view": "string"
+    },
+    "output": {
+      "nextPageToken": "string",
+      "omittedContent": {
+        "omittedReasonCounts": [
+          {
+            "omittedCount": "integer",
+            "reason": "string"
+          }
+        ]
+      },
+      "resultCountEstimate": "string",
+      "threads": [
+        {
+          "id": "string",
+          "messageCount": "integer",
+          "messages": [
+            {
+              "addressDisplayNames": [
+                {
+                  "displayName": "string",
+                  "emailAddress": "string"
+                }
+              ],
+              "attachmentIds": [
+                "string"
+              ],
+              "attachments": [
+                {
+                  "filename": "string",
+                  "id": "string",
+                  "mimeType": "string",
+                  "partId": "string"
+                }
+              ],
+              "bccRecipients": [
+                "string"
+              ],
+              "ccRecipients": [
+                "string"
+              ],
+              "date": "string",
+              "historyId": "string",
+              "htmlBody": "string",
+              "id": "string",
+              "internalDate": "string",
+              "labelIds": [
+                "string"
+              ],
+              "originalMessageId": "string",
+              "plaintextBody": "string",
+              "raw": "string",
+              "sender": "string",
+              "sizeEstimate": "integer",
+              "snippet": "string",
+              "subject": "string",
+              "threadId": "string",
+              "toRecipients": [
+                "string"
+              ],
+              "viewUrl": "string"
+            }
+          ],
+          "viewUrl": "string"
+        }
+      ]
+    },
+    "readOnly": true,
+    "required": []
+  },
+  "send_message": {
+    "input": {
+      "attachments": [
+        {
+          "content": "string",
+          "filename": "string",
+          "id": "string",
+          "inline": "boolean",
+          "mimeType": "string"
+        }
+      ],
+      "bcc": [
+        "string"
+      ],
+      "body": "string",
+      "cc": [
+        "string"
+      ],
+      "draftId": "string",
+      "htmlBody": "string",
+      "includeSignature": "boolean",
+      "replyThreadId": "string",
+      "replyToMessageId": "string",
+      "subject": "string",
+      "to": [
+        "string"
+      ]
+    },
+    "output": {
+      "addressDisplayNames": [
+        {
+          "displayName": "string",
+          "emailAddress": "string"
+        }
+      ],
+      "attachmentIds": [
+        "string"
+      ],
+      "attachments": [
+        {
+          "filename": "string",
+          "id": "string",
+          "mimeType": "string",
+          "partId": "string"
+        }
+      ],
+      "bccRecipients": [
+        "string"
+      ],
+      "ccRecipients": [
+        "string"
+      ],
+      "date": "string",
+      "historyId": "string",
+      "htmlBody": "string",
+      "id": "string",
+      "internalDate": "string",
+      "labelIds": [
+        "string"
+      ],
+      "originalMessageId": "string",
+      "plaintextBody": "string",
+      "raw": "string",
+      "sender": "string",
+      "sizeEstimate": "integer",
+      "snippet": "string",
+      "subject": "string",
+      "threadId": "string",
+      "toRecipients": [
+        "string"
+      ],
+      "viewUrl": "string"
+    },
+    "readOnly": false,
+    "required": []
+  },
+  "trash_thread": {
+    "input": {
+      "threadId": "string"
+    },
+    "output": {},
+    "readOnly": false,
+    "required": [
+      "threadId"
+    ]
+  },
+  "unlabel_thread": {
+    "input": {
+      "labelIds": [
+        "string"
+      ],
+      "threadId": "string"
+    },
+    "output": {},
+    "readOnly": false,
+    "required": [
+      "threadId",
+      "labelIds"
+    ]
+  },
+  "untrash_thread": {
+    "input": {
+      "threadId": "string"
+    },
+    "output": {},
+    "readOnly": false,
+    "required": [
+      "threadId"
+    ]
+  },
+  "update_draft": {
+    "input": {
+      "attachments": [
+        {
+          "content": "string",
+          "filename": "string",
+          "id": "string",
+          "inline": "boolean",
+          "mimeType": "string"
+        }
+      ],
+      "bcc": [
+        "string"
+      ],
+      "body": "string",
+      "cc": [
+        "string"
+      ],
+      "draftId": "string",
+      "htmlBody": "string",
+      "subject": "string",
+      "to": [
+        "string"
+      ]
+    },
+    "output": {
+      "bccRecipients": [
+        "string"
+      ],
+      "ccRecipients": [
+        "string"
+      ],
+      "date": "string",
+      "htmlBody": "string",
+      "id": "string",
+      "labelIds": [
+        "string"
+      ],
+      "messageId": "string",
+      "plaintextBody": "string",
+      "raw": "string",
+      "sender": "string",
+      "snippet": "string",
+      "subject": "string",
+      "threadId": "string",
+      "toRecipients": [
+        "string"
+      ],
+      "viewUrl": "string"
+    },
+    "readOnly": false,
+    "required": [
+      "draftId"
+    ]
+  }
+}

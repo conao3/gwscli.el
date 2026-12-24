@@ -1,0 +1,1 @@
+Error: failed to obtain token source: no valid cached token found. Run `gwscli auth login gmail search_threads` before rerunning this command

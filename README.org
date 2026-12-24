@@ -1,17 +1,17 @@
 #+author: conao3
 
-#+html: <p align="center"><img src="docs/assets/banner.png" alt="gwscli.el: Planned Emacs frontend for Gmail and Google Calendar via gwscli" width="880"></p>
+#+html: <p align="center"><img src="docs/assets/banner.png" alt="gwscli.el: Emacs frontend for Gmail and Google Calendar via gwscli" width="880"></p>
 
-#+html: <p align="center"><strong>Planned Emacs frontend for Gmail and Google Calendar via gwscli</strong></p>
+#+html: <p align="center"><strong>Emacs frontend for Gmail and Google Calendar via gwscli</strong></p>
 
 #+html: <p align="center"><a href="https://elispore.conao3.com/?q=repo:conao3/gwscli.el"><img src="https://img.shields.io/badge/elispore-gwscli.el-c96442" alt="elispore"></a> <a href="https://github.com/conao3/gwscli.el/actions/workflows/ci.yml"><img src="https://github.com/conao3/gwscli.el/actions/workflows/ci.yml/badge.svg?branch=master" alt="CI"></a> <a href="LICENSE"><img src="https://img.shields.io/github/license/conao3/gwscli.el" alt="License: GPL-3.0-or-later"></a> <a href="gwscli.el"><img src="https://img.shields.io/badge/Emacs-31.1%2B-7F5AB6" alt="Emacs 31.1+"></a> <a href="https://github.com/conao3/gwscli.el/stargazers"><img src="https://img.shields.io/github/stars/conao3/gwscli.el?style=flat" alt="GitHub stars"></a></p>
 
-#+html: <p align="center"><a href="#description">Description</a> | <a href="#status-and-scope">Status and Scope</a> | <a href="#install">Install</a> | <a href="#development">Development</a> | <a href="#license">License</a></p>
+#+html: <p align="center"><a href="#description">Description</a> | <a href="#install">Install</a> | <a href="#usage">Usage</a> | <a href="#development">Development</a> | <a href="#license">License</a></p>
 
 #+html: <h1>gwscli.el</h1>
 
 * Description
-Checking Gmail threads and upcoming Google Calendar events usually forces a switch to browser tabs, while custom API scripts make you manage OAuth client state yourself.  =gwscli.el= brings those workflows into Emacs buffers on top of Google's official [[https://developers.google.com/workspace/guides/workspace-cli][Google Workspace CLI]] (=gwscli=), with target entry points such as:
+Checking Gmail threads and upcoming Google Calendar events usually forces a switch to browser tabs, while custom API scripts make you manage OAuth client state yourself.  =gwscli.el= brings those workflows into Emacs buffers on top of Google's official [[https://developers.google.com/workspace/guides/workspace-cli][Google Workspace CLI]] (=gwscli=):
 
 #+begin_example
   M-x gwscli-mail RET in:inbox RET
@@ -19,34 +19,24 @@ Checking Gmail threads and upcoming Google Calendar events usually forces a swit
   M-x gwscli-dashboard
 #+end_example
 
-This package is currently *in development*: the core package skeleton, security boundary utilities, MCP JSON response decoder, offline =cort= test suite, and Nix/CI quality gates are in place, while the interactive mail, calendar, and dashboard buffers are scheduled for the next implementation wave.
+#+html: <p align="center"><img src="docs/assets/screenshot-dashboard.png" alt="Dashboard buffer with today's events, a marker for the current time, and matching Gmail threads" width="820"></p>
 
 ** Name and relationship to gog.el
 The name comes directly from =gwscli=, Google's official command-line MCP client for Google Workspace endpoints (=*.googleapis.com/mcp/v1=).
 
-=gwscli.el= succeeds [[https://github.com/conao3/gog.el][gog.el]] (now archived), which built the same Emacs workflow on the community =gog= CLI.  Because =gwscli= speaks to Google's remote Workspace MCP servers, several protocol and scope details differ from =gog.el=:
+=gwscli.el= succeeds [[https://github.com/conao3/gog.el][gog.el]] (now archived), which built the same Emacs workflow on the community =gog= CLI.  The two packages share no code.  Because =gwscli= speaks to Google's remote Workspace MCP servers, several details differ:
 
-- =gwscli= returns tool failures as MCP =isError: true= JSON envelopes with exit status =1=, rather than distinct exit codes for empty results or missing credentials.
-- =gwscli= omits mail-sending and draft-deletion commands from its official Gmail tool list, prompts on standard input (=ALLOW_ONCE= / =DENY_ONCE=) before sensitive mutations, and provides no built-in multi-account switch flag.
+- =gwscli= keeps one signed-in account per OS user and has no account switch flag, so =gwscli.el= follows that account.  To switch, run =gwscli auth logout= and =gwscli auth login= in a terminal.
+- =gwscli= has no command that deletes a draft.  =C-c C-k= closes the draft buffer, and a draft that was already saved stays in Gmail.
+- =gwscli= has no command that downloads Gmail attachments.  The thread viewer lists their names and types; =b= opens the thread in Gmail.
+- =gwscli= asks for an approval before sensitive changes.  =gwscli.el= shows that question in the minibuffer.
 
 ** Safety boundaries
-- =gwscli.el= never sends mail: composed messages and replies will only be saved as Gmail drafts, =gwscli--forbid-send= blocks Emacs mail-sending hooks, and =gwscli--validate-args= rejects any =send=-prefixed CLI action.
+- =gwscli.el= never sends mail.  Messages and replies are saved as Gmail drafts, the mail-sending entry points of a draft buffer signal an error, and only a fixed list of =gwscli= actions can run.  That list leaves out =send_message=, =reply=, and =forward=, which send immediately.
+- Google Calendar emails the other guests about a change only when you agree to it in Emacs.
 - OAuth setup and token storage remain delegated to =gwscli=.  Passing =--oauth_token= on the command line is rejected so bearer tokens never appear in local process tables.
-
-* Status and Scope
-Implemented today in =gwscli.el=:
-
-- Package metadata, user options (=gwscli-program=, =gwscli-process-timeout=, =gwscli-process-max=), and structured error type =gwscli-error=.
-- Argument-list subprocess runner (=gwscli--exec=), outbound-send and =--oauth_token= argument guards, and =gwscli--forbid-send=.
-- Strict MCP/JSON response decoder (=gwscli--decode-response=) rejecting malformed JSON, non-zero exit codes, and =isError: true= envelopes.
-- HTTP/HTTPS URL allowlist (=gwscli--safe-url-p=, =gwscli--validate-url=), control and Unicode BiDi stripping (=gwscli--sanitize-oneline=), =%= header escaping (=gwscli--escape-header-line=), and private =#o600= temporary files (=gwscli--with-temp-file=).
-- Offline deterministic =cort= regression suite (=test/gwscli-tests.el=) backed by =test/fake-gwscli=.
-
-Planned next:
-
-- =gwscli-mail.el= (thread search, folded thread reader, and =message-mode= draft saving).
-- =gwscli-calendar.el= (agenda list, event details, and event mutations).
-- =gwscli-dashboard.el= (combined unread mail and upcoming calendar view).
+- Remote images stay blocked until you press =I= in a thread, and links open only when they use HTTP or HTTPS.
+- =gwscli= accepts the text of a draft or an event only as command-line arguments, so other processes of the same machine may see that text while a save runs.
 
 * Install
 =gwscli.el= requires Emacs 31.1 or later, [[https://github.com/conao3/vow.el][vow.el]], and an authenticated =gwscli= installation:
@@ -66,11 +56,61 @@ Install =vow= first, then =gwscli.el= with =leaf= =:vc=:
     :vc (:url "https://github.com/conao3/gwscli.el"))
 #+end_src
 
-With Nix flakes enabled, you can also launch an isolated Emacs 31.1 session with =gwscli= preloaded:
+With Nix flakes enabled, you can also launch an isolated Emacs 31.1 session with =gwscli.el= preloaded:
 
 #+begin_src shell
   nix run .
 #+end_src
+
+* Usage
+Every list and viewer uses =g= to reload, =q= to close, =b= to open the item on the web, and =w= to copy its address.  Bookmarks (=C-x r m=) work in all of them.
+
+** Mail
+=M-x gwscli-mail= lists the threads that match a [[https://support.google.com/mail/answer/7190][Gmail query]].
+
+| Key           | Action                                             |
+|---------------+----------------------------------------------------|
+| =RET=         | Open the thread                                    |
+| =s= / =+=     | Change the query / load more threads               |
+| =a= / =d=     | Archive / move to the Trash                        |
+| =U=           | Undo an archive or trash operation of this session |
+| =u= / =*=     | Toggle unread / star                               |
+| =l= / =L=     | Add / remove a label                               |
+| =c=           | Write a new draft                                  |
+
+In a thread, =TAB= folds the message or quotation at point, =n= and =p= move between messages, =r= and =R= reply to the sender or to everyone, and =I= loads remote images.  In a draft, =C-x C-s= saves to Gmail and updates the same draft from then on.
+
+#+html: <p align="center"><img src="docs/assets/screenshot-thread.png" alt="Thread buffer with one folded message and one open message" width="820"></p>
+
+** Calendar
+=M-x gwscli-calendar= shows the next seven days of every calendar in your list.
+
+| Key                 | Action                              |
+|---------------------+-------------------------------------|
+| =RET=               | Show the event details              |
+| =f= / =B= / =.=     | Next days / previous days / today   |
+| =j=                 | Jump to a date                      |
+| =c= / =e= / =d=     | Create / edit / delete an event     |
+| =r=                 | Answer an invitation                |
+
+#+html: <p align="center"><img src="docs/assets/screenshot-calendar.png" alt="Agenda buffer grouped by day" width="820"></p>
+
+** Dashboard
+=M-x gwscli-dashboard= combines both lists.  The mail and calendar keys work on the row at point, and a change appears in every buffer that shows the same thread or event.  =M= and =C= open the full lists.
+
+** Options
+| Option                      | Default                 | Meaning                                    |
+|-----------------------------+-------------------------+--------------------------------------------|
+| =gwscli-program=            | =gwscli=                | Executable name or path                    |
+| =gwscli-process-timeout=    | =30=                    | Seconds to wait for one call               |
+| =gwscli-process-max=        | =6=                     | Calls that run at once; the rest wait      |
+| =gwscli-mail-query=         | =in:inbox=              | Default query of =gwscli-mail=             |
+| =gwscli-mail-page-size=     | =50=                    | Threads per page                           |
+| =gwscli-mail-own-addresses= | =nil=                   | Further addresses to leave out of replies  |
+| =gwscli-calendar-ids=       | =nil=                   | Calendars to show, or =nil= for all        |
+| =gwscli-calendar-days=      | =7=                     | Days in the agenda                         |
+| =gwscli-dashboard-query=    | =in:inbox is:unread=    | Query of the dashboard                     |
+| =gwscli-dashboard-days=     | =2=                     | Days of events in the dashboard            |
 
 * Development
 Run all lints, unit tests, minimum-Emacs checks, formatting checks, and package builds through Nix:
@@ -81,6 +121,8 @@ Run all lints, unit tests, minimum-Emacs checks, formatting checks, and package 
   nix fmt -- --ci
   nix flake check
 #+end_src
+
+=make demo= opens the views with placeholder data and without a Google account, and =make screenshots= writes the images of this file.  =make schema= captures the public tool schemas that the tests check commands against.
 
 Releases run from GitHub Actions via =workflow_dispatch= on =master=:
 

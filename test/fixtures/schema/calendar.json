@@ -1,0 +1,1119 @@
+{
+  "create_event": {
+    "input": {
+      "addGoogleMeetUrl": "boolean",
+      "allDay": "boolean",
+      "attachments": [
+        {
+          "fileUrl": "string",
+          "title": "string"
+        }
+      ],
+      "attendeeEmails": [
+        "string"
+      ],
+      "attendees": [
+        {
+          "additionalGuests": "integer",
+          "comment": "string",
+          "displayName": "string",
+          "email": "string",
+          "id": "string",
+          "optionalAttendee": "boolean",
+          "organizer": "boolean",
+          "resource": "boolean",
+          "responseStatus": "string",
+          "self": "boolean"
+        }
+      ],
+      "availability": "string",
+      "calendarId": "string",
+      "colorId": "string",
+      "description": "string",
+      "endTime": "string",
+      "eventType": "string",
+      "googleMeetUrl": "string",
+      "guestPermissions": {
+        "guestsCanInviteOthers": "boolean",
+        "guestsCanModify": "boolean",
+        "guestsCanSeeGuests": "boolean"
+      },
+      "location": "string",
+      "notificationLevel": "string",
+      "overrideReminders": [
+        {
+          "method": "string",
+          "minutes": "integer"
+        }
+      ],
+      "recurrenceData": [
+        "string"
+      ],
+      "startTime": "string",
+      "summary": "string",
+      "timeZone": "string",
+      "useDefaultReminders": "boolean",
+      "visibility": "string",
+      "workingLocationProperties": {
+        "customLocationLabel": "string",
+        "officeLocation": {
+          "buildingId": "string",
+          "deskId": "string",
+          "floorId": "string",
+          "floorSectionId": "string",
+          "label": "string"
+        },
+        "timeZone": "string",
+        "type": "string"
+      }
+    },
+    "output": {
+      "attachments": [
+        {
+          "fileUrl": "string",
+          "title": "string"
+        }
+      ],
+      "attendees": [
+        {
+          "additionalGuests": "integer",
+          "comment": "string",
+          "displayName": "string",
+          "email": "string",
+          "id": "string",
+          "optionalAttendee": "boolean",
+          "organizer": "boolean",
+          "resource": "boolean",
+          "responseStatus": "string",
+          "self": "boolean"
+        }
+      ],
+      "availability": "string",
+      "colorId": "string",
+      "conferenceData": {
+        "joiningNotesText": "string",
+        "moreDetailsEntryPoint": {
+          "codes": [
+            {
+              "codeType": "string",
+              "value": "string"
+            }
+          ],
+          "uri": "string"
+        },
+        "phoneEntryPoints": [
+          {
+            "codes": [
+              {
+                "codeType": "string",
+                "value": "string"
+              }
+            ],
+            "isTollNumber": "boolean",
+            "phoneNumber": "string",
+            "regionCode": "string"
+          }
+        ],
+        "sipEntryPoint": {
+          "codes": [
+            {
+              "codeType": "string",
+              "value": "string"
+            }
+          ],
+          "uri": "string"
+        },
+        "solutionName": "string",
+        "videoEntryPoint": {
+          "codes": [
+            {
+              "codeType": "string",
+              "value": "string"
+            }
+          ],
+          "uri": "string"
+        }
+      },
+      "conferenceUrl": "string",
+      "created": "string",
+      "creator": {
+        "displayName": "string",
+        "email": "string",
+        "self": "boolean"
+      },
+      "description": "string",
+      "end": {
+        "date": "string",
+        "dateTime": "string",
+        "timeZone": "string"
+      },
+      "eventType": "string",
+      "focusTimeProperties": {
+        "autoDeclineMode": "string",
+        "chatStatus": "string",
+        "declineMessage": "string"
+      },
+      "guestPermissions": {
+        "guestsCanInviteOthers": "boolean",
+        "guestsCanModify": "boolean",
+        "guestsCanSeeGuests": "boolean"
+      },
+      "htmlLink": "string",
+      "id": "string",
+      "label": {
+        "backgroundColor": "string",
+        "displayName": "string",
+        "id": "string"
+      },
+      "location": "string",
+      "organizer": {
+        "displayName": "string",
+        "email": "string",
+        "self": "boolean"
+      },
+      "originalStartTime": {
+        "date": "string",
+        "dateTime": "string",
+        "timeZone": "string"
+      },
+      "outOfOfficeProperties": {
+        "autoDeclineMode": "string",
+        "declineMessage": "string"
+      },
+      "overrideReminders": [
+        {
+          "method": "string",
+          "minutes": "integer"
+        }
+      ],
+      "recurrence": [
+        "string"
+      ],
+      "recurringEventId": "string",
+      "start": {
+        "date": "string",
+        "dateTime": "string",
+        "timeZone": "string"
+      },
+      "status": "string",
+      "summary": "string",
+      "taskId": "string",
+      "transparency": "string",
+      "updated": "string",
+      "useDefaultReminders": "boolean",
+      "visibility": "string",
+      "workingLocationProperties": {
+        "customLocationLabel": "string",
+        "officeLocation": {
+          "buildingId": "string",
+          "deskId": "string",
+          "floorId": "string",
+          "floorSectionId": "string",
+          "label": "string"
+        },
+        "timeZone": "string",
+        "type": "string"
+      }
+    },
+    "readOnly": false,
+    "required": [
+      "summary",
+      "startTime",
+      "endTime"
+    ]
+  },
+  "delete_event": {
+    "input": {
+      "calendarId": "string",
+      "eventId": "string",
+      "notificationLevel": "string"
+    },
+    "output": {
+      "attachments": [
+        {
+          "fileUrl": "string",
+          "title": "string"
+        }
+      ],
+      "attendees": [
+        {
+          "additionalGuests": "integer",
+          "comment": "string",
+          "displayName": "string",
+          "email": "string",
+          "id": "string",
+          "optionalAttendee": "boolean",
+          "organizer": "boolean",
+          "resource": "boolean",
+          "responseStatus": "string",
+          "self": "boolean"
+        }
+      ],
+      "availability": "string",
+      "colorId": "string",
+      "conferenceData": {
+        "joiningNotesText": "string",
+        "moreDetailsEntryPoint": {
+          "codes": [
+            {
+              "codeType": "string",
+              "value": "string"
+            }
+          ],
+          "uri": "string"
+        },
+        "phoneEntryPoints": [
+          {
+            "codes": [
+              {
+                "codeType": "string",
+                "value": "string"
+              }
+            ],
+            "isTollNumber": "boolean",
+            "phoneNumber": "string",
+            "regionCode": "string"
+          }
+        ],
+        "sipEntryPoint": {
+          "codes": [
+            {
+              "codeType": "string",
+              "value": "string"
+            }
+          ],
+          "uri": "string"
+        },
+        "solutionName": "string",
+        "videoEntryPoint": {
+          "codes": [
+            {
+              "codeType": "string",
+              "value": "string"
+            }
+          ],
+          "uri": "string"
+        }
+      },
+      "conferenceUrl": "string",
+      "created": "string",
+      "creator": {
+        "displayName": "string",
+        "email": "string",
+        "self": "boolean"
+      },
+      "description": "string",
+      "end": {
+        "date": "string",
+        "dateTime": "string",
+        "timeZone": "string"
+      },
+      "eventType": "string",
+      "focusTimeProperties": {
+        "autoDeclineMode": "string",
+        "chatStatus": "string",
+        "declineMessage": "string"
+      },
+      "guestPermissions": {
+        "guestsCanInviteOthers": "boolean",
+        "guestsCanModify": "boolean",
+        "guestsCanSeeGuests": "boolean"
+      },
+      "htmlLink": "string",
+      "id": "string",
+      "label": {
+        "backgroundColor": "string",
+        "displayName": "string",
+        "id": "string"
+      },
+      "location": "string",
+      "organizer": {
+        "displayName": "string",
+        "email": "string",
+        "self": "boolean"
+      },
+      "originalStartTime": {
+        "date": "string",
+        "dateTime": "string",
+        "timeZone": "string"
+      },
+      "outOfOfficeProperties": {
+        "autoDeclineMode": "string",
+        "declineMessage": "string"
+      },
+      "overrideReminders": [
+        {
+          "method": "string",
+          "minutes": "integer"
+        }
+      ],
+      "recurrence": [
+        "string"
+      ],
+      "recurringEventId": "string",
+      "start": {
+        "date": "string",
+        "dateTime": "string",
+        "timeZone": "string"
+      },
+      "status": "string",
+      "summary": "string",
+      "taskId": "string",
+      "transparency": "string",
+      "updated": "string",
+      "useDefaultReminders": "boolean",
+      "visibility": "string",
+      "workingLocationProperties": {
+        "customLocationLabel": "string",
+        "officeLocation": {
+          "buildingId": "string",
+          "deskId": "string",
+          "floorId": "string",
+          "floorSectionId": "string",
+          "label": "string"
+        },
+        "timeZone": "string",
+        "type": "string"
+      }
+    },
+    "readOnly": false,
+    "required": [
+      "eventId"
+    ]
+  },
+  "get_event": {
+    "input": {
+      "calendarId": "string",
+      "eventId": "string"
+    },
+    "output": {
+      "attachments": [
+        {
+          "fileUrl": "string",
+          "title": "string"
+        }
+      ],
+      "attendees": [
+        {
+          "additionalGuests": "integer",
+          "comment": "string",
+          "displayName": "string",
+          "email": "string",
+          "id": "string",
+          "optionalAttendee": "boolean",
+          "organizer": "boolean",
+          "resource": "boolean",
+          "responseStatus": "string",
+          "self": "boolean"
+        }
+      ],
+      "availability": "string",
+      "colorId": "string",
+      "conferenceData": {
+        "joiningNotesText": "string",
+        "moreDetailsEntryPoint": {
+          "codes": [
+            {
+              "codeType": "string",
+              "value": "string"
+            }
+          ],
+          "uri": "string"
+        },
+        "phoneEntryPoints": [
+          {
+            "codes": [
+              {
+                "codeType": "string",
+                "value": "string"
+              }
+            ],
+            "isTollNumber": "boolean",
+            "phoneNumber": "string",
+            "regionCode": "string"
+          }
+        ],
+        "sipEntryPoint": {
+          "codes": [
+            {
+              "codeType": "string",
+              "value": "string"
+            }
+          ],
+          "uri": "string"
+        },
+        "solutionName": "string",
+        "videoEntryPoint": {
+          "codes": [
+            {
+              "codeType": "string",
+              "value": "string"
+            }
+          ],
+          "uri": "string"
+        }
+      },
+      "conferenceUrl": "string",
+      "created": "string",
+      "creator": {
+        "displayName": "string",
+        "email": "string",
+        "self": "boolean"
+      },
+      "description": "string",
+      "end": {
+        "date": "string",
+        "dateTime": "string",
+        "timeZone": "string"
+      },
+      "eventType": "string",
+      "focusTimeProperties": {
+        "autoDeclineMode": "string",
+        "chatStatus": "string",
+        "declineMessage": "string"
+      },
+      "guestPermissions": {
+        "guestsCanInviteOthers": "boolean",
+        "guestsCanModify": "boolean",
+        "guestsCanSeeGuests": "boolean"
+      },
+      "htmlLink": "string",
+      "id": "string",
+      "label": {
+        "backgroundColor": "string",
+        "displayName": "string",
+        "id": "string"
+      },
+      "location": "string",
+      "organizer": {
+        "displayName": "string",
+        "email": "string",
+        "self": "boolean"
+      },
+      "originalStartTime": {
+        "date": "string",
+        "dateTime": "string",
+        "timeZone": "string"
+      },
+      "outOfOfficeProperties": {
+        "autoDeclineMode": "string",
+        "declineMessage": "string"
+      },
+      "overrideReminders": [
+        {
+          "method": "string",
+          "minutes": "integer"
+        }
+      ],
+      "recurrence": [
+        "string"
+      ],
+      "recurringEventId": "string",
+      "start": {
+        "date": "string",
+        "dateTime": "string",
+        "timeZone": "string"
+      },
+      "status": "string",
+      "summary": "string",
+      "taskId": "string",
+      "transparency": "string",
+      "updated": "string",
+      "useDefaultReminders": "boolean",
+      "visibility": "string",
+      "workingLocationProperties": {
+        "customLocationLabel": "string",
+        "officeLocation": {
+          "buildingId": "string",
+          "deskId": "string",
+          "floorId": "string",
+          "floorSectionId": "string",
+          "label": "string"
+        },
+        "timeZone": "string",
+        "type": "string"
+      }
+    },
+    "readOnly": true,
+    "required": [
+      "eventId"
+    ]
+  },
+  "list_calendars": {
+    "input": {
+      "pageSize": "integer",
+      "pageToken": "string"
+    },
+    "output": {
+      "calendars": [
+        {
+          "description": "string",
+          "id": "string",
+          "summary": "string",
+          "timeZone": "string"
+        }
+      ],
+      "nextPageToken": "string"
+    },
+    "readOnly": true,
+    "required": []
+  },
+  "list_events": {
+    "input": {
+      "calendarId": "string",
+      "endTime": "string",
+      "eventType": [
+        "string"
+      ],
+      "eventTypeFilter": [
+        "string"
+      ],
+      "fullText": "string",
+      "orderBy": "string",
+      "pageSize": "integer",
+      "pageToken": "string",
+      "startTime": "string",
+      "timeZone": "string"
+    },
+    "output": {
+      "accessRole": "string",
+      "defaultReminders": [
+        {
+          "method": "string",
+          "minutes": "integer"
+        }
+      ],
+      "description": "string",
+      "events": [
+        {
+          "attachments": [
+            {
+              "fileUrl": "string",
+              "title": "string"
+            }
+          ],
+          "attendees": [
+            {
+              "additionalGuests": "integer",
+              "comment": "string",
+              "displayName": "string",
+              "email": "string",
+              "id": "string",
+              "optionalAttendee": "boolean",
+              "organizer": "boolean",
+              "resource": "boolean",
+              "responseStatus": "string",
+              "self": "boolean"
+            }
+          ],
+          "availability": "string",
+          "colorId": "string",
+          "conferenceData": {
+            "joiningNotesText": "string",
+            "moreDetailsEntryPoint": {
+              "codes": [
+                {
+                  "codeType": "string",
+                  "value": "string"
+                }
+              ],
+              "uri": "string"
+            },
+            "phoneEntryPoints": [
+              {
+                "codes": [
+                  {
+                    "codeType": "string",
+                    "value": "string"
+                  }
+                ],
+                "isTollNumber": "boolean",
+                "phoneNumber": "string",
+                "regionCode": "string"
+              }
+            ],
+            "sipEntryPoint": {
+              "codes": [
+                {
+                  "codeType": "string",
+                  "value": "string"
+                }
+              ],
+              "uri": "string"
+            },
+            "solutionName": "string",
+            "videoEntryPoint": {
+              "codes": [
+                {
+                  "codeType": "string",
+                  "value": "string"
+                }
+              ],
+              "uri": "string"
+            }
+          },
+          "conferenceUrl": "string",
+          "created": "string",
+          "creator": {
+            "displayName": "string",
+            "email": "string",
+            "self": "boolean"
+          },
+          "description": "string",
+          "end": {
+            "date": "string",
+            "dateTime": "string",
+            "timeZone": "string"
+          },
+          "eventType": "string",
+          "focusTimeProperties": {
+            "autoDeclineMode": "string",
+            "chatStatus": "string",
+            "declineMessage": "string"
+          },
+          "guestPermissions": {
+            "guestsCanInviteOthers": "boolean",
+            "guestsCanModify": "boolean",
+            "guestsCanSeeGuests": "boolean"
+          },
+          "htmlLink": "string",
+          "id": "string",
+          "label": {
+            "backgroundColor": "string",
+            "displayName": "string",
+            "id": "string"
+          },
+          "location": "string",
+          "organizer": {
+            "displayName": "string",
+            "email": "string",
+            "self": "boolean"
+          },
+          "originalStartTime": {
+            "date": "string",
+            "dateTime": "string",
+            "timeZone": "string"
+          },
+          "outOfOfficeProperties": {
+            "autoDeclineMode": "string",
+            "declineMessage": "string"
+          },
+          "overrideReminders": [
+            {
+              "method": "string",
+              "minutes": "integer"
+            }
+          ],
+          "recurrence": [
+            "string"
+          ],
+          "recurringEventId": "string",
+          "start": {
+            "date": "string",
+            "dateTime": "string",
+            "timeZone": "string"
+          },
+          "status": "string",
+          "summary": "string",
+          "taskId": "string",
+          "transparency": "string",
+          "updated": "string",
+          "useDefaultReminders": "boolean",
+          "visibility": "string",
+          "workingLocationProperties": {
+            "customLocationLabel": "string",
+            "officeLocation": {
+              "buildingId": "string",
+              "deskId": "string",
+              "floorId": "string",
+              "floorSectionId": "string",
+              "label": "string"
+            },
+            "timeZone": "string",
+            "type": "string"
+          }
+        }
+      ],
+      "nextPageToken": "string",
+      "summary": "string",
+      "timeZone": "string",
+      "updated": "string"
+    },
+    "readOnly": true,
+    "required": []
+  },
+  "respond_to_event": {
+    "input": {
+      "calendarId": "string",
+      "eventId": "string",
+      "notificationLevel": "string",
+      "responseComment": "string",
+      "responseStatus": "string"
+    },
+    "output": {
+      "attachments": [
+        {
+          "fileUrl": "string",
+          "title": "string"
+        }
+      ],
+      "attendees": [
+        {
+          "additionalGuests": "integer",
+          "comment": "string",
+          "displayName": "string",
+          "email": "string",
+          "id": "string",
+          "optionalAttendee": "boolean",
+          "organizer": "boolean",
+          "resource": "boolean",
+          "responseStatus": "string",
+          "self": "boolean"
+        }
+      ],
+      "availability": "string",
+      "colorId": "string",
+      "conferenceData": {
+        "joiningNotesText": "string",
+        "moreDetailsEntryPoint": {
+          "codes": [
+            {
+              "codeType": "string",
+              "value": "string"
+            }
+          ],
+          "uri": "string"
+        },
+        "phoneEntryPoints": [
+          {
+            "codes": [
+              {
+                "codeType": "string",
+                "value": "string"
+              }
+            ],
+            "isTollNumber": "boolean",
+            "phoneNumber": "string",
+            "regionCode": "string"
+          }
+        ],
+        "sipEntryPoint": {
+          "codes": [
+            {
+              "codeType": "string",
+              "value": "string"
+            }
+          ],
+          "uri": "string"
+        },
+        "solutionName": "string",
+        "videoEntryPoint": {
+          "codes": [
+            {
+              "codeType": "string",
+              "value": "string"
+            }
+          ],
+          "uri": "string"
+        }
+      },
+      "conferenceUrl": "string",
+      "created": "string",
+      "creator": {
+        "displayName": "string",
+        "email": "string",
+        "self": "boolean"
+      },
+      "description": "string",
+      "end": {
+        "date": "string",
+        "dateTime": "string",
+        "timeZone": "string"
+      },
+      "eventType": "string",
+      "focusTimeProperties": {
+        "autoDeclineMode": "string",
+        "chatStatus": "string",
+        "declineMessage": "string"
+      },
+      "guestPermissions": {
+        "guestsCanInviteOthers": "boolean",
+        "guestsCanModify": "boolean",
+        "guestsCanSeeGuests": "boolean"
+      },
+      "htmlLink": "string",
+      "id": "string",
+      "label": {
+        "backgroundColor": "string",
+        "displayName": "string",
+        "id": "string"
+      },
+      "location": "string",
+      "organizer": {
+        "displayName": "string",
+        "email": "string",
+        "self": "boolean"
+      },
+      "originalStartTime": {
+        "date": "string",
+        "dateTime": "string",
+        "timeZone": "string"
+      },
+      "outOfOfficeProperties": {
+        "autoDeclineMode": "string",
+        "declineMessage": "string"
+      },
+      "overrideReminders": [
+        {
+          "method": "string",
+          "minutes": "integer"
+        }
+      ],
+      "recurrence": [
+        "string"
+      ],
+      "recurringEventId": "string",
+      "start": {
+        "date": "string",
+        "dateTime": "string",
+        "timeZone": "string"
+      },
+      "status": "string",
+      "summary": "string",
+      "taskId": "string",
+      "transparency": "string",
+      "updated": "string",
+      "useDefaultReminders": "boolean",
+      "visibility": "string",
+      "workingLocationProperties": {
+        "customLocationLabel": "string",
+        "officeLocation": {
+          "buildingId": "string",
+          "deskId": "string",
+          "floorId": "string",
+          "floorSectionId": "string",
+          "label": "string"
+        },
+        "timeZone": "string",
+        "type": "string"
+      }
+    },
+    "readOnly": false,
+    "required": [
+      "eventId",
+      "responseStatus"
+    ]
+  },
+  "update_event": {
+    "input": {
+      "addGoogleMeetUrl": "boolean",
+      "addedAttachments": [
+        {
+          "fileUrl": "string",
+          "title": "string"
+        }
+      ],
+      "addedAttendeeEmails": [
+        "string"
+      ],
+      "addedAttendees": [
+        {
+          "additionalGuests": "integer",
+          "comment": "string",
+          "displayName": "string",
+          "email": "string",
+          "id": "string",
+          "optionalAttendee": "boolean",
+          "organizer": "boolean",
+          "resource": "boolean",
+          "responseStatus": "string",
+          "self": "boolean"
+        }
+      ],
+      "allDay": "boolean",
+      "availability": "string",
+      "calendarId": "string",
+      "colorId": "string",
+      "description": "string",
+      "endTime": "string",
+      "eventId": "string",
+      "googleMeetUrl": "string",
+      "guestPermissions": {
+        "guestsCanInviteOthers": "boolean",
+        "guestsCanModify": "boolean",
+        "guestsCanSeeGuests": "boolean"
+      },
+      "location": "string",
+      "notificationLevel": "string",
+      "overrideReminders": [
+        {
+          "method": "string",
+          "minutes": "integer"
+        }
+      ],
+      "removedAttachmentFileUrls": [
+        "string"
+      ],
+      "removedAttendeeEmails": [
+        "string"
+      ],
+      "startTime": "string",
+      "summary": "string",
+      "timeZone": "string",
+      "useDefaultReminders": "boolean",
+      "visibility": "string"
+    },
+    "output": {
+      "attachments": [
+        {
+          "fileUrl": "string",
+          "title": "string"
+        }
+      ],
+      "attendees": [
+        {
+          "additionalGuests": "integer",
+          "comment": "string",
+          "displayName": "string",
+          "email": "string",
+          "id": "string",
+          "optionalAttendee": "boolean",
+          "organizer": "boolean",
+          "resource": "boolean",
+          "responseStatus": "string",
+          "self": "boolean"
+        }
+      ],
+      "availability": "string",
+      "colorId": "string",
+      "conferenceData": {
+        "joiningNotesText": "string",
+        "moreDetailsEntryPoint": {
+          "codes": [
+            {
+              "codeType": "string",
+              "value": "string"
+            }
+          ],
+          "uri": "string"
+        },
+        "phoneEntryPoints": [
+          {
+            "codes": [
+              {
+                "codeType": "string",
+                "value": "string"
+              }
+            ],
+            "isTollNumber": "boolean",
+            "phoneNumber": "string",
+            "regionCode": "string"
+          }
+        ],
+        "sipEntryPoint": {
+          "codes": [
+            {
+              "codeType": "string",
+              "value": "string"
+            }
+          ],
+          "uri": "string"
+        },
+        "solutionName": "string",
+        "videoEntryPoint": {
+          "codes": [
+            {
+              "codeType": "string",
+              "value": "string"
+            }
+          ],
+          "uri": "string"
+        }
+      },
+      "conferenceUrl": "string",
+      "created": "string",
+      "creator": {
+        "displayName": "string",
+        "email": "string",
+        "self": "boolean"
+      },
+      "description": "string",
+      "end": {
+        "date": "string",
+        "dateTime": "string",
+        "timeZone": "string"
+      },
+      "eventType": "string",
+      "focusTimeProperties": {
+        "autoDeclineMode": "string",
+        "chatStatus": "string",
+        "declineMessage": "string"
+      },
+      "guestPermissions": {
+        "guestsCanInviteOthers": "boolean",
+        "guestsCanModify": "boolean",
+        "guestsCanSeeGuests": "boolean"
+      },
+      "htmlLink": "string",
+      "id": "string",
+      "label": {
+        "backgroundColor": "string",
+        "displayName": "string",
+        "id": "string"
+      },
+      "location": "string",
+      "organizer": {
+        "displayName": "string",
+        "email": "string",
+        "self": "boolean"
+      },
+      "originalStartTime": {
+        "date": "string",
+        "dateTime": "string",
+        "timeZone": "string"
+      },
+      "outOfOfficeProperties": {
+        "autoDeclineMode": "string",
+        "declineMessage": "string"
+      },
+      "overrideReminders": [
+        {
+          "method": "string",
+          "minutes": "integer"
+        }
+      ],
+      "recurrence": [
+        "string"
+      ],
+      "recurringEventId": "string",
+      "start": {
+        "date": "string",
+        "dateTime": "string",
+        "timeZone": "string"
+      },
+      "status": "string",
+      "summary": "string",
+      "taskId": "string",
+      "transparency": "string",
+      "updated": "string",
+      "useDefaultReminders": "boolean",
+      "visibility": "string",
+      "workingLocationProperties": {
+        "customLocationLabel": "string",
+        "officeLocation": {
+          "buildingId": "string",
+          "deskId": "string",
+          "floorId": "string",
+          "floorSectionId": "string",
+          "label": "string"
+        },
+        "timeZone": "string",
+        "type": "string"
+      }
+    },
+    "readOnly": false,
+    "required": [
+      "eventId"
+    ]
+  }
+}

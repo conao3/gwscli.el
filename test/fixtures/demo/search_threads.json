@@ -1,0 +1,9 @@
+{"threads":[
+{"id":"t-release","messageCount":2,"viewUrl":"https://mail.google.com/mail/u/0/#all/t-release","messages":[
+{"id":"m-1","sender":"aiko@example.com","addressDisplayNames":[{"displayName":"Aiko Tanaka","emailAddress":"aiko@example.com"}],"toRecipients":["you@example.com"],"date":"@YESTERDAY@T01:15:00Z","labelIds":["INBOX"],"subject":"Release checklist 100% ready","snippet":"The checklist is ready for review."},
+{"id":"m-2","sender":"ben@example.com","addressDisplayNames":[{"displayName":"Ben Ortiz","emailAddress":"ben@example.com"}],"toRecipients":["you@example.com"],"ccRecipients":["aiko@example.com"],"date":"@TODAY@T00:20:00Z","labelIds":["INBOX","UNREAD","Label_1"],"subject":"Re: Release checklist 100% ready","snippet":"I added the rollback steps."}]},
+{"id":"t-lunch","messageCount":1,"viewUrl":"https://mail.google.com/mail/u/0/#all/t-lunch","messages":[
+{"id":"m-3","sender":"sora@example.com","addressDisplayNames":[{"displayName":"佐藤 空","emailAddress":"sora@example.com"}],"toRecipients":["you@example.com"],"date":"@YESTERDAY@T03:40:00Z","labelIds":["INBOX","STARRED"],"subject":"来週のランチ 🍜","snippet":"水曜日はいかがですか。"}]},
+{"id":"t-invoice","messageCount":1,"viewUrl":"https://mail.google.com/mail/u/0/#all/t-invoice","messages":[
+{"id":"m-4","sender":"billing@example.com","toRecipients":["you@example.com"],"date":"2026-01-05T08:00:00Z","labelIds":["INBOX"],"subject":"Your January invoice","snippet":"The invoice is attached."}]}
+]}

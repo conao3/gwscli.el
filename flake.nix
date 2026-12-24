@@ -76,7 +76,7 @@
 
           packages.default = pkgs.writeShellApplication {
             name = "gwscli";
-            text = ''exec ${emacsWithPackage}/bin/emacs -Q --eval "(require 'gwscli)" "$@"'';
+            text = ''exec ${emacsWithPackage}/bin/emacs -Q --eval "(require 'gwscli-dashboard)" "$@"'';
           };
 
           devShells.default = pkgs.mkShell {

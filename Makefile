@@ -22,6 +22,9 @@ help:
 	$(info   - make test          # Compile Elisp files and run the tests)
 	$(info   - make version-check # Check uses of functions newer than the minimum Emacs)
 	$(info   - make check         # Run lint, test, and version-check)
+	$(info   - make demo          # Open the views with placeholder data)
+	$(info   - make screenshots   # Write screenshots of the demo to docs/assets)
+	$(info   - make schema        # Capture the public gwscli tool schemas again)
 	$(info   - make clean         # Clean compiled files)
 	$(info )
 
@@ -60,6 +63,18 @@ version-check:
 
 .PHONY: check
 check: lint test version-check
+
+.PHONY: demo
+demo: build
+	GWSCLI_GUI_DEMO=1 keg exec $(EMACS) -Q -L . -l test/gwscli-demo.el
+
+.PHONY: screenshots
+screenshots: build
+	GWSCLI_GUI_DEMO=1 GWSCLI_DEMO_OUTPUT=docs/assets keg exec $(EMACS) -Q -L . -l test/gwscli-demo.el
+
+.PHONY: schema
+schema:
+	test/fetch-schema
 
 .PHONY: clean
 clean:

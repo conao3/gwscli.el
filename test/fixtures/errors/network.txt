@@ -1,0 +1,3 @@
+Using the OAuth access token from the GWSCLI_OAUTH_TOKEN environment variable.
+Warning: failed to load MCP tools for server "gmail": failed listing tools on server "gmail": Post "https://gmailmcp.googleapis.com/mcp/v1": proxyconnect tcp: dial tcp 127.0.0.1:9: connect: connection refused
+Error: service "gmail" is currently unavailable; failed to generate commands from the server.

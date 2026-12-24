@@ -1,0 +1,4 @@
+{"calendars":[
+{"id":"you@example.com","summary":"Personal","timeZone":"Asia/Tokyo"},
+{"id":"team@example.com","summary":"チーム予定","timeZone":"Asia/Tokyo"}
+]}

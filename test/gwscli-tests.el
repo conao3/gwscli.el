@@ -29,6 +29,9 @@
 
 (require 'cort)
 (require 'gwscli)
+(require 'gwscli-calendar)
+(require 'gwscli-dashboard)
+(require 'gwscli-mail)
 
 (defvar gwscli-tests--directory
   (file-name-directory (or load-file-name buffer-file-name))
@@ -118,6 +121,24 @@
             'user-error)
     (:equal (gwscli-tests--catch-symbol
              (lambda () (gwscli--validate-args '("gmail" "SendDraft"))))
+            'user-error)
+    (:equal (gwscli-tests--catch-symbol
+             (lambda () (gwscli--validate-args '("gmail" "reply" "--messageId=m"))))
+            'user-error)
+    (:equal (gwscli-tests--catch-symbol
+             (lambda () (gwscli--validate-args '("gmail" "forward" "--messageId=m"))))
+            'user-error)
+    (:equal (gwscli-tests--catch-symbol
+             (lambda () (gwscli--validate-args '("gmail" "create_filter"))))
+            'user-error)
+    (:equal (gwscli-tests--catch-symbol
+             (lambda () (gwscli--validate-args '("gmail" "--query" "send_message"))))
+            'user-error)
+    (:equal (gwscli-tests--catch-symbol
+             (lambda () (gwscli--validate-args '("auth" "login"))))
+            'user-error)
+    (:equal (gwscli-tests--catch-symbol
+             (lambda () (gwscli--validate-args '("gmail" "create_draft" "--body=a\0b"))))
             'user-error)
     (:equal (gwscli-tests--catch-symbol
              (lambda () (gwscli--validate-args '("send_message"))))
@@ -312,5 +333,644 @@
                      (lambda () (gwscli--exec '("gmail" "send_message"))))
                     (gwscli-tests--calls dir)))
             '(user-error nil))))
+
+;;; Shared helpers for asynchronous views
+
+(defvar gwscli-tests--argvs nil
+  "Argument lists of every call that the views made.")
+
+(advice-add 'gwscli--exec :before
+            (lambda (args &rest _) (push args gwscli-tests--argvs)))
+
+(defun gwscli-tests--settle ()
+  "Wait until no gwscli call is running and every callback has run."
+  (let ((deadline (+ (float-time) 10)))
+    (while (or (> gwscli--running 0) gwscli--queue vow--jobs-head)
+      (when (> (float-time) deadline)
+        (error "Calls did not settle"))
+      (accept-process-output nil 0.01))))
+
+(defmacro gwscli-tests--with-demo (dir &rest body)
+  "Run BODY with demo fixtures pinned to 2026-03-02 in UTC.
+DIR records the invocations.  Buffers made by BODY are killed."
+  (declare (indent 1))
+  `(let ((buffers (buffer-list))
+         (gwscli-mail--labels nil)
+         (gwscli-mail--changes (make-hash-table :test #'equal))
+         (gwscli-calendar--pending (make-hash-table :test #'equal))
+         (inhibit-message t))
+     (set-time-zone-rule "UTC0")
+     (unwind-protect
+         (gwscli-tests--with-fake ,dir "demo"
+           (let ((process-environment
+                  (append '("TZ=UTC0" "GWSCLI_FAKE_TODAY=2026-03-02")
+                          process-environment)))
+             (cl-letf (((symbol-function 'gwscli-calendar--today)
+                        (lambda () "2026-03-02")))
+               (save-window-excursion
+                 ,@body))))
+       (set-time-zone-rule nil)
+       (dolist (buffer (buffer-list))
+         (unless (memq buffer buffers)
+           (with-current-buffer buffer (set-buffer-modified-p nil))
+           (kill-buffer buffer))))))
+
+(defun gwscli-tests--answers (dir)
+  "Return the approval answers that `fake-gwscli' recorded in DIR."
+  (let ((file (expand-file-name "answers" dir)))
+    (and (file-exists-p file)
+         (with-temp-buffer
+           (insert-file-contents file)
+           (split-string (buffer-string) "\n" t)))))
+
+(defun gwscli-tests--rows ()
+  "Return the lines of the current list without properties or padding."
+  (mapcar (lambda (line)
+            (replace-regexp-in-string "  +" " | " (string-trim-right line)))
+          (split-string (buffer-substring-no-properties (point-min) (point-max))
+                        "\n" t)))
+
+(defun gwscli-tests--footer ()
+  "Return the footer text of the current list."
+  (substring-no-properties (overlay-get gwscli--footer 'after-string)))
+
+(defun gwscli-tests--visible ()
+  "Return the visible text of the current buffer."
+  (let ((position (point-min))
+        (parts nil))
+    (while (< position (point-max))
+      (let ((next (next-single-char-property-change position 'invisible)))
+        (unless (invisible-p position)
+          (push (buffer-substring-no-properties position next) parts))
+        (setq position next)))
+    (string-join (nreverse parts))))
+
+;;; Flags, error envelopes, and error categories
+
+(cort-deftest gwscli/flags
+  '((:equal (gwscli--flags '(:threadId "t" :labelIds ("A" "B") :allDay t
+                                       :pageSize 50 :pageToken nil))
+            '("--threadId=t" "--labelIds=A" "--labelIds=B" "--allDay"
+              "--pageSize=50"))
+    (:equal (gwscli--flags '(:body "--oauth_token=x"))
+            '("--body=--oauth_token=x"))
+    (:equal (gwscli-tests--catch-symbol
+             (lambda ()
+               (gwscli--exec (list "gmail" "create_draft"
+                                   (concat "--body=" (make-string 130000 ?a))))))
+            'user-error)))
+
+(cort-deftest gwscli/error-envelope-on-stderr
+  '((:equal (cddr (gwscli-tests--catch
+                   (lambda ()
+                     (gwscli--decode-response
+                      "" 1 (gwscli-tests--fixture "errors/invalid-token.txt")))))
+            '(("Request had invalid authentication credentials. Expected OAuth 2 access token, login cookie or other valid authentication credential. See https://developers.google.com/identity/sign-in/web/devconsole-project."
+               1 mcp-error)))
+    (:equal (cddr (gwscli-tests--catch
+                   (lambda ()
+                     (gwscli--decode-response
+                      "{}" 0 "prompt {x} (Options: a): {\n \"isError\": true}"))))
+            '(("gwscli reported an MCP error" 0 mcp-error)))
+    (:equal (gwscli--decode-response "" 0 "" t) nil)
+    (:equal (car (cddr (gwscli-tests--catch
+                        (lambda () (gwscli--decode-response "" 1 "" t)))))
+            '("gwscli exited with code 1" 1 exit-error))))
+
+(cort-deftest gwscli/error-category
+  '((:equal (mapcar (lambda (name)
+                      (gwscli-tests--with-fake dir (concat "error-" name)
+                        (gwscli--error-category
+                         (gwscli-tests--wait-error
+                          (gwscli--exec '("gmail" "list_labels"))))))
+                    '("invalid-token" "no-token" "network" "unknown-flag"))
+            '(auth auth network usage))
+    (:equal (mapcar (lambda (message)
+                      (gwscli--error-category
+                       (list 'gwscli-error message 1 'mcp-error)))
+                    '("Request had insufficient authentication scopes."
+                      "Quota exceeded for quota metric"
+                      "Gmail API has not been used in project 1 before"
+                      "Something else"))
+            '(scope quota service unknown))
+    (:equal (mapcar (lambda (kind)
+                      (gwscli--error-category (list 'gwscli-error "x" nil kind)))
+                    '(timeout denied program-not-found invalid-json))
+            '(timeout denied program schema))
+    (:equal (string-match-p "gwscli auth login gmail calendar"
+                            (gwscli--error-text
+                             '(gwscli-error "no valid cached token found" 1 exit-error)))
+            35)))
+
+;;; Process control and approvals
+
+(cort-deftest gwscli/read-closes-stdin
+  '((:equal (gwscli-tests--with-fake dir "stdin-eof"
+              (vow-wait (gwscli--exec '("gmail" "list_labels")) 5))
+            '((eof . t)))))
+
+(cort-deftest gwscli/approval
+  '((:equal (gwscli-tests--with-fake dir "approval"
+              (let* ((question nil)
+                     (gwscli--approval-function
+                      (lambda (prompt) (setq question prompt) t)))
+                (list (vow-wait (gwscli--call "gmail" "trash_thread" '(:threadId "t")) 5)
+                      question
+                      (gwscli-tests--answers dir))))
+            '(nil "[gmail trash_thread] Allow this app to use trash_thread? "
+                  ("ALLOW_ONCE")))
+    (:equal (gwscli-tests--with-fake dir "approval"
+              (let ((gwscli--approval-function #'ignore))
+                (list (gwscli-tests--wait-error
+                       (gwscli--call "calendar" "delete_event" '(:eventId "e")))
+                      (gwscli-tests--answers dir))))
+            '((gwscli-error "The action was not approved" 1 denied)
+              ("DENY_ONCE")))
+    (:equal (gwscli-tests--with-fake dir "approval"
+              (let ((gwscli--approval-function (lambda (_) (signal 'quit nil))))
+                (gwscli-tests--wait-error
+                 (gwscli--call "gmail" "trash_thread" '(:threadId "t")))
+                (gwscli-tests--answers dir)))
+            '("DENY_ONCE"))
+    (:equal (gwscli-tests--with-fake dir "approval"
+              (let ((token (vow-token-create))
+                    (gwscli--approval-function (lambda (_) t)))
+                (setq gwscli--approval-function
+                      (lambda (_) (vow-token-cancel token) t))
+                (list (car (gwscli-tests--wait-error
+                            (gwscli--call "gmail" "trash_thread" '(:threadId "t")
+                                          token)))
+                      (gwscli-tests--answers dir))))
+            '(vow-cancelled nil))
+    (:equal (gwscli-tests--with-fake dir "approval"
+              (let ((gwscli--approval-function (lambda (_) (error "Asked"))))
+                (list (gwscli--error-category
+                       (gwscli-tests--wait-error
+                        (gwscli--exec '("gmail" "list_labels"))))
+                      (gwscli-tests--answers dir))))
+            '(unknown nil))))
+
+(cort-deftest gwscli/process-control
+  '((:equal (gwscli-tests--with-fake dir "hang"
+              (let ((gwscli-process-timeout 0.05))
+                (cadddr (gwscli-tests--wait-error
+                         (gwscli--exec '("gmail" "list_labels"))))))
+            'timeout)
+    (:equal (gwscli-tests--with-fake dir "hang"
+              (let* ((gwscli-process-max 1)
+                     (token (vow-token-create))
+                     (vows (list (gwscli--exec '("gmail" "list_labels") :token token)
+                                 (gwscli--exec '("gmail" "list_labels") :token token)))
+                     (before (list gwscli--running (length gwscli--queue))))
+                (vow-token-cancel token)
+                (list before
+                      (mapcar (lambda (vow) (car (gwscli-tests--wait-error vow))) vows)
+                      gwscli--running gwscli--queue)))
+            '((1 1) (vow-cancelled vow-cancelled) 0 nil))
+    (:equal (gwscli-tests--with-fake dir "empty"
+              (let ((gwscli-process-max 2))
+                (list (vow-wait (vow-all (mapcar (lambda (_)
+                                                   (gwscli--exec '("gmail" "list_labels")))
+                                                 (number-sequence 1 5)))
+                                5)
+                      gwscli--running)))
+            '((((threads)) ((threads)) ((threads)) ((threads)) ((threads))) 0))))
+
+;;; Remote HTML
+
+(cort-deftest gwscli/insert-html
+  '((:equal (with-temp-buffer
+              (gwscli--insert-html
+               "<p>Hi <a href=\"https://example.com/a\">ok</a> <a href=\"javascript:x\">bad</a>&#x202e;</p><img src=\"https://example.com/p.png\" alt=\"photo\"><img src=\"data:image/png;base64,AAAA\" alt=\"inline\">")
+              (goto-char (point-min))
+              (list untrusted-content
+                    (string-search "\u202e" (buffer-string))
+                    (progn (search-forward "ok")
+                           (get-text-property (1- (point)) 'shr-url))
+                    (progn (search-forward "bad")
+                           (list (get-text-property (1- (point)) 'shr-url)
+                                 (get-text-property (1- (point)) 'face)
+                                 (get-text-property (1- (point)) 'keymap)))
+                    (and (search-forward "photo" nil t) t)
+                    (cl-loop for position from (point-min) below (point-max)
+                             thereis (get-text-property position 'display))))
+            '(t nil "https://example.com/a" (nil nil nil) t nil))
+    (:equal (gwscli--sanitize-text "a\r\nb\u202e\tc\u0007") "a\nb\tc")))
+
+;;; Mail
+
+(cort-deftest gwscli-mail/list
+  '((:equal (gwscli-tests--with-demo dir
+              (gwscli-mail "in:inbox")
+              (let ((searching (list mode-line-process (gwscli-tests--footer))))
+                (gwscli-tests--settle)
+                (list searching
+                      mode-line-process
+                      (gwscli-tests--rows)
+                      (gwscli-tests--footer))))
+            '((":searching" "Searching...\n")
+              nil
+              ("2026-03-02 Ben Ortiz (2) | inbox,Work | Release checklist 100% ready"
+               "2026-03-01 佐藤 空 | inbox,starred | 来週のランチ 🍜"
+               "2026-01-05 billing@example.com | inbox | Your January invoice")
+              "End of search results.\n"))
+    (:equal (gwscli-tests--with-demo dir
+              (setenv "GWSCLI_FAKE_MODE" "empty")
+              (gwscli-mail "label:none")
+              (gwscli-tests--settle)
+              (gwscli-tests--footer))
+            "No threads match label:none.\n")
+    (:equal (gwscli-tests--with-demo dir
+              (gwscli-mail "in:inbox")
+              (gwscli-tests--settle)
+              (setenv "GWSCLI_FAKE_MODE" "mcp-error")
+              (revert-buffer)
+              (gwscli-tests--settle)
+              (list (length (gwscli-tests--rows))
+                    (get-text-property 0 'face (overlay-get gwscli--footer 'after-string))
+                    (string-prefix-p "Quota exceeded" (gwscli-tests--footer))))
+            '(3 error t))
+    (:equal (gwscli-tests--with-demo dir
+              (gwscli-mail "in:inbox")
+              (goto-char (point-min))
+              (kill-buffer)
+              (gwscli-tests--settle)
+              gwscli--running)
+            0)))
+
+(cort-deftest gwscli-mail/archive-and-restore
+  '((:equal (gwscli-tests--with-demo dir
+              (gwscli-mail "in:inbox")
+              (gwscli-tests--settle)
+              (goto-char (point-min))
+              (gwscli-mail-archive)
+              (let ((pending (car (gwscli-tests--rows)))
+                    (line (line-number-at-pos)))
+                (gwscli-tests--settle)
+                (let ((archived (car (gwscli-tests--rows)))
+                      (after (line-number-at-pos)))
+                  (goto-char (point-min))
+                  (let ((face (get-text-property (point) 'face)))
+                    (gwscli-mail-restore)
+                    (gwscli-tests--settle)
+                    (list pending line archived after face
+                          (car (gwscli-tests--rows)))))))
+            '("2026-03-02 Ben Ortiz (2) | archiving,inbox,Work Release checklist 100% ready"
+              2
+              "2026-03-02 Ben Ortiz (2) | archived,Work | Release checklist 100% ready"
+              2 gwscli-done
+              "2026-03-02 Ben Ortiz (2) | inbox,Work | Release checklist 100% ready"))
+    (:equal (gwscli-tests--with-demo dir
+              (gwscli-mail "in:inbox")
+              (gwscli-tests--settle)
+              (goto-char (point-min))
+              (let ((gwscli--approval-function #'ignore))
+                (gwscli-mail-trash)
+                (gwscli-tests--settle))
+              (list (car (gwscli-tests--rows)) (gwscli-tests--answers dir)))
+            '("2026-03-02 Ben Ortiz (2) | inbox,Work | Release checklist 100% ready"
+              ("DENY_ONCE")))
+    (:equal (gwscli-tests--with-demo dir
+              (gwscli-mail "in:inbox")
+              (gwscli-tests--settle)
+              (goto-char (point-min))
+              (let ((gwscli--approval-function #'always))
+                (gwscli-mail-trash)
+                (gwscli-tests--settle))
+              (revert-buffer)
+              (gwscli-tests--settle)
+              (car (gwscli-tests--rows)))
+            "2026-03-02 Ben Ortiz (2) | inbox,Work | Release checklist 100% ready")))
+
+(cort-deftest gwscli-mail/thread
+  '((:equal (gwscli-tests--with-demo dir
+              (gwscli-mail "in:inbox")
+              (gwscli-tests--settle)
+              (goto-char (point-min))
+              (gwscli-mail-open)
+              (gwscli-tests--settle)
+              (let ((folded (gwscli-tests--visible)))
+                (goto-char (point-min))
+                (gwscli-mail-toggle-fold)
+                (list header-line-format
+                      untrusted-content
+                      folded
+                      (and (string-search "To: you@example.com\n\nThe checklist"
+                                          (gwscli-tests--visible))
+                           t)
+                      (progn (gwscli-mail-next-message)
+                             (alist-get 'id (get-text-property
+                                             (point) 'gwscli-mail-message)))
+                      (progn (gwscli-mail-previous-message) (point))
+                      (progn (search-forward "[3 quoted lines]")
+                             (gwscli-mail-toggle-fold)
+                             (and (string-match-p "ready for review\\.\n *\n? *Aiko"
+                                                  (gwscli-tests--visible))
+                                  t)))))
+            '("Release checklist 100%% ready (inbox, unread, Work)"
+              t
+              "Aiko Tanaka  2026-03-01 01:15\nBen Ortiz  2026-03-02 00:20  unread\nFrom: Ben Ortiz <ben@example.com>\nTo: you@example.com\nCc: aiko@example.com\nAttachment: rollback.pdf (application/pdf)\n\nI added the rollback steps. The plan is in the release plan.\n\nteam photo\n\nunsafe link\n\n* Tag the release\n* Watch the error rate\n\n[3 quoted lines]\n\nBen\n\n"
+              t "m-2" 1 t))))
+
+(cort-deftest gwscli-mail/draft
+  '((:equal (gwscli-tests--with-demo dir
+              (gwscli-mail-compose)
+              (goto-char (point-min))
+              (end-of-line)
+              (insert "Ben Ortiz <ben@example.com>, aiko@example.com")
+              (message-goto-subject)
+              (insert "Plan")
+              (message-goto-body)
+              (insert "Hello")
+              (gwscli-mail-save-draft)
+              (gwscli-tests--settle)
+              (let ((first (list gwscli-mail--draft-id (buffer-modified-p))))
+                (insert " again")
+                (gwscli-mail-save-draft)
+                (gwscli-tests--settle)
+                (message-goto-subject)
+                (delete-region (- (point) 4) (point))
+                (list first
+                      (gwscli-tests--catch-symbol #'gwscli-mail-save-draft)
+                      (string-search "Sending is disabled" header-line-format)
+                      (mapcar (lambda (args)
+                                (seq-remove (lambda (arg) (string-prefix-p "--body" arg))
+                                            args))
+                              (reverse (take 2 gwscli-tests--argvs))))))
+            '(("d-1" nil) user-error 21
+              (("gmail" "create_draft" "--to=ben@example.com" "--to=aiko@example.com"
+                "--subject=Plan")
+               ("gmail" "update_draft" "--draftId=d-1" "--to=ben@example.com"
+                "--to=aiko@example.com" "--subject=Plan"))))
+    (:equal (gwscli-tests--with-demo dir
+              (gwscli-mail-compose)
+              (list (gwscli-tests--catch-symbol
+                     (lambda () (run-hooks 'message-send-hook)))
+                    (gwscli-tests--catch-symbol
+                     (lambda () (funcall message-send-mail-function)))
+                    (gwscli-tests--catch-symbol
+                     (lambda () (funcall send-mail-function)))
+                    (key-binding (kbd "C-c C-c"))
+                    (key-binding (kbd "C-x C-s"))
+                    (key-binding (kbd "C-c C-k"))
+                    (command-remapping 'message-send-and-exit)
+                    (gwscli-tests--catch-symbol #'gwscli-mail-save-draft)))
+            '(user-error user-error user-error
+                         gwscli-mail-save-draft gwscli-mail-save-draft
+                         gwscli-mail-discard-buffer gwscli-mail-save-draft
+                         user-error))
+    (:equal (gwscli-tests--with-demo dir
+              (let ((user-mail-address "you@example.com"))
+                (set-buffer (gwscli-mail--open-id "t-release"))
+                (gwscli-tests--settle)
+                (goto-char (point-max))
+                (forward-line -1)
+                (gwscli-mail-reply-all)
+                (gwscli-mail-save-draft)
+                (gwscli-tests--settle)
+                (reverse (take 2 gwscli-tests--argvs))))
+            (let ((fields '("--to=ben@example.com" "--cc=aiko@example.com"
+                            "--subject=Re: Release checklist 100% ready"
+                            "--body=\n\nOn 2026-03-02 00:20, Ben Ortiz wrote:\n> I added the rollback steps.\n> \n>> The checklist is ready for review.\n>>\n>> Aiko\n")))
+              (list `("gmail" "create_draft" ,@fields "--replyToMessageId=m-2")
+                    `("gmail" "update_draft" "--draftId=d-1" ,@fields))))
+    (:equal (gwscli-tests--with-demo dir
+              (gwscli-mail-compose)
+              (goto-char (point-min))
+              (end-of-line)
+              (insert "not-an-address")
+              (gwscli-tests--catch-symbol #'gwscli-mail-save-draft))
+            'user-error)))
+
+;;; Calendar
+
+(cort-deftest gwscli-calendar/agenda
+  '((:equal (gwscli-tests--with-demo dir
+              (gwscli-calendar)
+              (gwscli-tests--settle)
+              (list (mapcar (lambda (row)
+                              (replace-regexp-in-string
+                               "\\`[0-9:]+ | ---- now ----.*" "NOW" row))
+                            (gwscli-tests--rows))
+                    (gwscli-tests--footer)))
+            '(("2026-03-02 Monday"
+               "all day | チーム予定 | オフサイト"
+               "09:00-10:30 Personal | Write the design note"
+               "13:00-14:00 チーム予定 | no reply | Release review (Room 3)"
+               "NOW"
+               "2026-03-03 Tuesday"
+               "all day | チーム予定 | オフサイト"
+               "15:00-16:00 Personal | Dentist (Main Street 5)")
+              "End of events from 2026-03-02 to 2026-03-08.\n"))
+    (:equal (gwscli-tests--with-demo dir
+              (gwscli-calendar)
+              (gwscli-tests--settle)
+              (gwscli-calendar-forward)
+              (gwscli-tests--settle)
+              (list gwscli-calendar--start (gwscli-tests--footer)))
+            '("2026-03-09" "End of events from 2026-03-09 to 2026-03-15.\n"))
+    (:equal (gwscli-tests--with-demo dir
+              (setenv "GWSCLI_FAKE_MODE" "error-no-token")
+              (gwscli-calendar)
+              (gwscli-tests--settle)
+              (string-prefix-p "failed to obtain token source" (gwscli-tests--footer)))
+            t)
+    (:equal (gwscli-tests--with-demo dir
+              (let ((gwscli-calendar-ids '("you@example.com" "missing@example.com")))
+                (gwscli-calendar)
+                (gwscli-tests--settle)
+                (list (length gwscli-calendar--events)
+                      (and (string-match-p "^missing@example.com: "
+                                           (gwscli-tests--footer))
+                           t))))
+            '(2 t))))
+
+(cort-deftest gwscli-calendar/time-input
+  '((:equal (gwscli-calendar--parse-input "2026-03-02 09:30") '("2026-03-02" "09:30"))
+    (:equal (gwscli-calendar--parse-input " 2026-03-02 ") '("2026-03-02"))
+    (:equal (mapcar (lambda (input)
+                      (gwscli-tests--catch-symbol
+                       (lambda () (gwscli-calendar--parse-input input))))
+                    '("2026-02-31" "2026-03-02 25:00" "2026-03-02 09:75" "tomorrow" ""))
+            '(user-error user-error user-error user-error user-error))
+    (:equal (gwscli-calendar--time-flags "2026-03-31" "2026-03-31")
+            '(:startTime "2026-03-31T00:00:00" :endTime "2026-04-01T00:00:00" :allDay t))
+    (:equal (gwscli-tests--with-demo dir
+              (gwscli-calendar--time-flags "2026-03-02 09:00" "2026-03-02 10:00"))
+            '(:startTime "2026-03-02T09:00:00+00:00" :endTime "2026-03-02T10:00:00+00:00"))
+    (:equal (mapcar (lambda (times)
+                      (gwscli-tests--catch-symbol
+                       (lambda () (apply #'gwscli-calendar--time-flags times))))
+                    '(("2026-03-02" "2026-03-01")
+                      ("2026-03-02 09:00" "2026-03-02 09:00")
+                      ("2026-03-02 09:00" "2026-03-02")))
+            '(user-error user-error user-error))))
+
+(cort-deftest gwscli-calendar/operations
+  '((:equal (gwscli-tests--with-demo dir
+              (gwscli-calendar)
+              (gwscli-tests--settle)
+              (gwscli--goto-row '(event "team@example.com" "e-review" "2026-03-02"))
+              (setq gwscli-tests--argvs nil)
+              (cl-letf (((symbol-function 'y-or-n-p) #'ignore))
+                (gwscli-calendar-respond "accepted"))
+              (let ((pending (and (string-search "replying" (buffer-string)) t)))
+                (gwscli-tests--settle)
+                (list pending
+                      (car (last gwscli-tests--argvs))
+                      (string-search "replying" (buffer-string)))))
+            '(t ("calendar" "respond_to_event" "--calendarId=team@example.com"
+                 "--eventId=e-review" "--responseStatus=accepted"
+                 "--notificationLevel=NONE")
+                nil))
+    (:equal (gwscli-tests--with-demo dir
+              (gwscli-calendar)
+              (gwscli-tests--settle)
+              (gwscli--goto-row '(event "you@example.com" "e-focus" "2026-03-02"))
+              (setq gwscli-tests--argvs nil)
+              (cl-letf (((symbol-function 'y-or-n-p) #'always)
+                        (gwscli--approval-function #'always))
+                (gwscli-calendar-delete)
+                (gwscli-tests--settle))
+              (list (car (last gwscli-tests--argvs)) (gwscli-tests--answers dir)))
+            '(("calendar" "delete_event" "--calendarId=you@example.com"
+               "--eventId=e-focus" "--notificationLevel=NONE")
+              ("ALLOW_ONCE")))
+    (:equal (gwscli-tests--with-demo dir
+              (setq gwscli-tests--argvs nil)
+              (gwscli-calendar-create
+               "Trip" (gwscli-calendar--time-flags "2026-03-04" "2026-03-05") nil "")
+              (gwscli-tests--settle)
+              gwscli-tests--argvs)
+            '(("calendar" "create_event" "--summary=Trip" "--notificationLevel=NONE"
+               "--startTime=2026-03-04T00:00:00" "--endTime=2026-03-06T00:00:00"
+               "--allDay")))
+    (:equal (gwscli-tests--with-demo dir
+              (gwscli-calendar)
+              (gwscli-tests--settle)
+              (gwscli--goto-row '(event "you@example.com" "e-dentist" "2026-03-03"))
+              (setq gwscli-tests--argvs nil)
+              (let ((inputs '("Dentist" "2026-03-03 15:00" "2026-03-03 16:30"
+                              "Main Street 5")))
+                (cl-letf (((symbol-function 'read-string)
+                           (lambda (&rest _) (pop inputs))))
+                  (gwscli-calendar-edit)))
+              (gwscli-tests--settle)
+              (car (last gwscli-tests--argvs)))
+            '("calendar" "update_event" "--calendarId=you@example.com"
+              "--eventId=e-dentist" "--startTime=2026-03-03T15:00:00+00:00"
+              "--endTime=2026-03-03T16:30:00+00:00" "--notificationLevel=NONE"))
+    (:equal (gwscli-tests--with-demo dir
+              (gwscli-calendar)
+              (gwscli-tests--settle)
+              (gwscli--goto-row '(event "team@example.com" "e-review" "2026-03-02"))
+              (gwscli-calendar-open)
+              (let ((text (buffer-string)))
+                (revert-buffer)
+                (gwscli-tests--settle)
+                (list (substring-no-properties text) header-line-format)))
+            '("Release review\n\nWhen:      2026-03-02 13:00 to 14:00\nCalendar:  チーム予定\nWhere:     Room 3\nMeeting:   https://meet.google.com/abc-defg-hij\nOrganizer: Aiko Tanaka <aiko@example.com>\nGuest:     Aiko Tanaka <aiko@example.com> (accepted)\nGuest:     you@example.com (no reply)\nLink:      https://calendar.google.com/calendar/event?eid=e-review\n\nAgenda: open the agenda\n"
+              "Release review (moved)"))))
+
+;;; Dashboard and bookmarks
+
+(cort-deftest gwscli-dashboard/sync
+  '((:equal (gwscli-tests--with-demo dir
+              (gwscli-mail "in:inbox")
+              (gwscli-tests--settle)
+              (let ((list (current-buffer)))
+                (gwscli-dashboard)
+                (gwscli-tests--settle)
+                (gwscli--goto-row '(thread . "t-lunch"))
+                (gwscli-mail-archive)
+                (gwscli-tests--settle)
+                (list (length (seq-filter (lambda (row) (string-search "archived" row))
+                                          (gwscli-tests--rows)))
+                      (with-current-buffer list (nth 1 (gwscli-tests--rows)))
+                      (gwscli-tests--footer))))
+            '(1 "2026-03-01 佐藤 空 | archived,starred | 来週のランチ 🍜"
+                "End of search results.\nEnd of events from 2026-03-02 to 2026-03-03.\n"))
+    (:equal (gwscli-tests--with-demo dir
+              (gwscli-dashboard)
+              (gwscli-tests--settle)
+              (gwscli--goto-row '(event "team@example.com" "e-review" "2026-03-02"))
+              (gwscli-dashboard-open)
+              major-mode)
+            'gwscli-calendar-event-mode)))
+
+(cort-deftest gwscli/bookmarks
+  '((:equal (gwscli-tests--with-demo dir
+              (mapcar (lambda (open)
+                        (funcall open)
+                        (gwscli-tests--settle)
+                        (let ((record (funcall bookmark-make-record-function))
+                              (mode major-mode))
+                          (kill-buffer)
+                          (bookmark-handle-bookmark record)
+                          (gwscli-tests--settle)
+                          (eq mode major-mode)))
+                      (list (lambda () (gwscli-mail "in:inbox"))
+                            (lambda () (set-buffer (gwscli-mail--open-id "t-release")))
+                            #'gwscli-calendar
+                            #'gwscli-dashboard)))
+            '(t t t t))))
+
+;;; Contract with the public tool schemas
+
+(defun gwscli-tests--schema (service)
+  "Return the recorded tool schemas of SERVICE."
+  (json-parse-string (gwscli-tests--fixture (format "schema/%s.json" service))
+                     :object-type 'alist :false-object nil))
+
+(cort-deftest gwscli/schema-contract
+  '((:equal (cl-loop for (service . actions) in gwscli--actions
+                     for schema = (gwscli-tests--schema service)
+                     append (cl-loop for (action . access) in actions
+                                     for tool = (alist-get (intern action) schema)
+                                     unless (and tool
+                                                 (eq (eq access 'read)
+                                                     (alist-get 'readOnly tool)))
+                                     collect action))
+            nil)
+    (:equal (cl-loop for name in '(send_message reply forward)
+                     collect (and (alist-get name (gwscli-tests--schema "gmail"))
+                                  (gwscli-tests--catch-symbol
+                                   (lambda ()
+                                     (gwscli--validate-args
+                                      (list "gmail" (symbol-name name)))))))
+            '(user-error user-error user-error))
+    (:equal (let ((seen nil)
+                  (unknown nil))
+              (gwscli-tests--with-demo dir
+                (setq gwscli-tests--argvs nil)
+                (gwscli-dashboard)
+                (gwscli-tests--settle)
+                (gwscli--goto-row '(thread . "t-lunch"))
+                (gwscli-mail-toggle-star)
+                (gwscli-mail--open-id "t-release")
+                (gwscli-calendar-create
+                 "Trip" (gwscli-calendar--time-flags "2026-03-04" "2026-03-05")
+                 "you@example.com" "Kyoto")
+                (gwscli-mail--store-draft "d" '(:to ("a@example.com") :cc ("b@example.com")
+                                                    :bcc ("c@example.com")
+                                                    :subject "s" :body "b"))
+                (gwscli--goto-row '(event "team@example.com" "e-review" "2026-03-02"))
+                (cl-letf (((symbol-function 'y-or-n-p) #'always))
+                  (gwscli-calendar-respond "tentative" "Maybe"))
+                (gwscli-tests--settle))
+              (pcase-dolist (`(,service ,action . ,flags) gwscli-tests--argvs)
+                (let ((input (alist-get 'input
+                                        (alist-get (intern action)
+                                                   (gwscli-tests--schema service)))))
+                  (cl-pushnew action seen :test #'equal)
+                  (dolist (flag flags)
+                    (let ((name (and (string-match "\\`--\\([^=]+\\)" flag)
+                                     (match-string 1 flag))))
+                      (unless (assq (intern name) input)
+                        (push (list action name) unknown))))))
+              (list unknown (sort seen)))
+            '(nil ("create_event" "get_thread" "list_calendars" "list_events"
+                   "list_labels" "respond_to_event" "search_threads"
+                   "unlabel_thread" "update_draft")))))
 
 ;;; gwscli-tests.el ends here
