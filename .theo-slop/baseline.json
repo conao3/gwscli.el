@@ -1,0 +1,44 @@
+{
+  "base": "465b48cd292fe6eb1d509d890080970c20fb8e9f",
+  "environment": "Codex Cloud Linux x86_64, Debian Emacs 31.1, source Lisp, offline fake CLI",
+  "dependencies": {
+    "vow": "82b8e2a3975fc4f51d7142fa72aeaecc3ba61c0e",
+    "cort": "8c32160e9462d5214a5c2b9526a1b1c6bed13985",
+    "ansi": "584be727097c9e34638d8c6161560de60202fb18"
+  },
+  "make_test_exit": 2,
+  "limitation": "Emacs absent from PATH. Keg and Nix unavailable. Direct Cort runs use a temporary Emacs with native compilation disabled.",
+  "command": "emacs -Q --batch -L vow -L ansi -L cort -L . --eval '(setq native-comp-enable-subr-trampolines nil native-comp-jit-compilation nil)' -l test/gwscli-tests.el -f cort-test-run",
+  "load_paths": "Resolve vow, ansi and cort against the temporary dependency directory.",
+  "tests_per_run": 120,
+  "passed_per_run": 120,
+  "failures": 0,
+  "errors": 0,
+  "observed_flakes": [],
+  "exit_codes": [
+    0,
+    0,
+    0,
+    0,
+    0,
+    0,
+    0,
+    0,
+    0,
+    0
+  ],
+  "wall_seconds": [
+    2.57641,
+    2.412765,
+    1.988523,
+    1.8481,
+    1.797917,
+    2.019844,
+    2.358203,
+    2.535682,
+    2.982571,
+    2.496659
+  ],
+  "median_seconds": 2.385484,
+  "clock": "Python perf_counter around each fresh process including startup"
+}

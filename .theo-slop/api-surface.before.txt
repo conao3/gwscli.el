@@ -1,0 +1,78 @@
+gwscli-calendar.el defcustom gwscli-calendar-ids
+gwscli-calendar.el defcustom gwscli-calendar-days
+gwscli-calendar.el defvar-keymap gwscli-calendar-mode-map
+gwscli-calendar.el define-derived-mode gwscli-calendar-mode
+gwscli-calendar.el defun gwscli-calendar (&optional start)
+gwscli-calendar.el defun gwscli-calendar-bookmark-jump (bookmark)
+gwscli-calendar.el defun gwscli-calendar-forward ()
+gwscli-calendar.el defun gwscli-calendar-backward ()
+gwscli-calendar.el defun gwscli-calendar-today ()
+gwscli-calendar.el defun gwscli-calendar-jump (day)
+gwscli-calendar.el defvar-keymap gwscli-calendar-event-mode-map
+gwscli-calendar.el define-derived-mode gwscli-calendar-event-mode
+gwscli-calendar.el defun gwscli-calendar-open ()
+gwscli-calendar.el defun gwscli-calendar-event-bookmark-jump (bookmark)
+gwscli-calendar.el defun gwscli-calendar-browse ()
+gwscli-calendar.el defun gwscli-calendar-copy-url ()
+gwscli-calendar.el defun gwscli-calendar-create (summary times &optional calendar location)
+gwscli-calendar.el defun gwscli-calendar-edit ()
+gwscli-calendar.el defun gwscli-calendar-delete ()
+gwscli-calendar.el defun gwscli-calendar-respond (response &optional comment)
+gwscli-calendar.el provide gwscli-calendar
+gwscli-dashboard.el defcustom gwscli-dashboard-query
+gwscli-dashboard.el defcustom gwscli-dashboard-days
+gwscli-dashboard.el defvar-keymap gwscli-dashboard-mode-map
+gwscli-dashboard.el define-derived-mode gwscli-dashboard-mode
+gwscli-dashboard.el defun gwscli-dashboard ()
+gwscli-dashboard.el defun gwscli-dashboard-bookmark-jump (_bookmark)
+gwscli-dashboard.el defun gwscli-dashboard-open ()
+gwscli-dashboard.el defun gwscli-dashboard-delete ()
+gwscli-dashboard.el defun gwscli-dashboard-browse ()
+gwscli-dashboard.el defun gwscli-dashboard-copy-url ()
+gwscli-dashboard.el defun gwscli-dashboard-mail ()
+gwscli-dashboard.el provide gwscli-dashboard
+gwscli-mail.el defcustom gwscli-mail-query
+gwscli-mail.el defcustom gwscli-mail-page-size
+gwscli-mail.el defcustom gwscli-mail-own-addresses
+gwscli-mail.el defun gwscli-mail-load-more ()
+gwscli-mail.el defun gwscli-mail-archive ()
+gwscli-mail.el defun gwscli-mail-trash ()
+gwscli-mail.el defun gwscli-mail-restore ()
+gwscli-mail.el defun gwscli-mail-toggle-unread ()
+gwscli-mail.el defun gwscli-mail-toggle-star ()
+gwscli-mail.el defun gwscli-mail-add-label ()
+gwscli-mail.el defun gwscli-mail-remove-label ()
+gwscli-mail.el defun gwscli-mail-browse ()
+gwscli-mail.el defun gwscli-mail-copy-url ()
+gwscli-mail.el defvar-keymap gwscli-mail-mode-map
+gwscli-mail.el define-derived-mode gwscli-mail-mode
+gwscli-mail.el defun gwscli-mail (query)
+gwscli-mail.el defvar gwscli-mail-history
+gwscli-mail.el defun gwscli-mail-search (query)
+gwscli-mail.el defun gwscli-mail-bookmark-jump (bookmark)
+gwscli-mail.el defvar-keymap gwscli-mail-thread-mode-map
+gwscli-mail.el define-derived-mode gwscli-mail-thread-mode
+gwscli-mail.el defun gwscli-mail-open ()
+gwscli-mail.el defun gwscli-mail-toggle-fold ()
+gwscli-mail.el defun gwscli-mail-next-message ()
+gwscli-mail.el defun gwscli-mail-previous-message ()
+gwscli-mail.el defun gwscli-mail-load-images ()
+gwscli-mail.el defvar-keymap gwscli-mail-draft-mode-map
+gwscli-mail.el define-derived-mode gwscli-mail-draft-mode
+gwscli-mail.el defun gwscli-mail-refuse-attachment ()
+gwscli-mail.el defun gwscli-mail-save-draft ()
+gwscli-mail.el defun gwscli-mail-discard-buffer ()
+gwscli-mail.el defun gwscli-mail-compose ()
+gwscli-mail.el defun gwscli-mail-reply (&optional all)
+gwscli-mail.el defun gwscli-mail-reply-all ()
+gwscli-mail.el provide gwscli-mail
+gwscli.el defgroup gwscli
+gwscli.el defcustom gwscli-program
+gwscli.el defcustom gwscli-process-timeout
+gwscli.el defcustom gwscli-process-max
+gwscli.el define-error gwscli-error
+gwscli.el defface gwscli-done
+gwscli.el defface gwscli-pending
+gwscli.el defface gwscli-heading
+gwscli.el defun gwscli-open-link (&optional event)
+gwscli.el provide gwscli

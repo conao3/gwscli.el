@@ -1,0 +1,72 @@
+{
+  "base": "465b48cd292fe6eb1d509d890080970c20fb8e9f",
+  "stage": 1,
+  "status": "pending independent review",
+  "findings": [
+    {
+      "id": "S01",
+      "category": "test",
+      "location": "test/gwscli-tests.el:31,97",
+      "title": "Load assertion cannot detect a missing feature",
+      "evidence": "The top-level require already fails if gwscli is absent. The featurep assertion always passes after successful loading. The option and error checks remain independent."
+    },
+    {
+      "id": "S02",
+      "category": "test",
+      "location": "test/gwscli-tests.el:345-351,593-599",
+      "title": "Cancellation assertion also passes on normal completion",
+      "evidence": "The helper waits for zero running calls before checking that same counter. Suppress the kill hook and allow the fast fake to finish to test this blind spot. Check token cancellation immediately on buffer death."
+    },
+    {
+      "id": "S03",
+      "category": "test",
+      "location": "test/gwscli-tests.el:353-372,561-574,749-761",
+      "title": "Fixture dates still depend on the wall clock",
+      "evidence": "The demo pins the CLI date and calendar today only. Mail compares with real today at gwscli-mail.el:176 and switches to HH:MM on a fixture date. The agenda uses current-time at gwscli-calendar.el:325 and places NOW before the review if the clock precedes it. Pin both clocks for deterministic expectations."
+    },
+    {
+      "id": "S04",
+      "category": "duplicate",
+      "location": "test/gwscli-tests.el:48-54,378-384",
+      "title": "Two fake log readers",
+      "evidence": "Both helpers expand a filename under the fake directory, check existence, read the file and split nonempty lines. A shared reader can take the basename and preserve nil for missing logs."
+    },
+    {
+      "id": "S05",
+      "category": "wrapper",
+      "location": "gwscli-mail.el:128-130",
+      "title": "Messages accessor only forwards an alist lookup",
+      "evidence": "The helper returns the messages field without defaults or transformation. Check whether the shared representation boundary justifies retaining it across all callers."
+    },
+    {
+      "id": "S06",
+      "category": "unused",
+      "location": "gwscli.el:130-142",
+      "title": "Private temporary file macro has no runtime caller",
+      "evidence": "Only test/gwscli-tests.el invokes this macro. AGENTS.md specifies its permission and cleanup guarantees. Confirm intended use before considering any removal."
+    },
+    {
+      "id": "S07",
+      "category": "bug",
+      "location": "gwscli-calendar.el:495-505,529-550",
+      "title": "Event detail buffers collide across calendars",
+      "evidence": "Open event same under calendars a and b. Both calls return the same buffer and the first now reports key (b . same). A pending reload can overwrite the second view. Use the calendar and event IDs together as in the agenda."
+    },
+    {
+      "id": "S08",
+      "category": "bug",
+      "location": "gwscli-mail.el:132-136,774-776",
+      "title": "Mixed time offsets reverse message order",
+      "evidence": "For 2026-03-02T01:00:00+02:00 and 2026-03-02T00:00:00Z the latest helper selects the first timestamp, one hour earlier in UTC. The viewer uses the same string ordering. Compare parsed instants with a defined missing-date fallback."
+    },
+    {
+      "id": "S09",
+      "category": "bug",
+      "location": "test/fetch-schema:9-16",
+      "title": "Failed schema download can replace a valid fixture",
+      "evidence": "The shell sees only the final pipeline status. On empty input jq without -e can exit successfully, allowing mv to install an empty file. Require successful download and validated nonempty output before replacement."
+    }
+  ],
+  "repeated_comments": [],
+  "slow_fixed_sleeps": []
+}
