@@ -609,6 +609,10 @@ TOKEN is passed to `gwscli--exec'."
 
 ;;; Time values
 
+(defun gwscli--display-time ()
+  "Return the current time for date labels and agenda markers."
+  (current-time))
+
 (defun gwscli--parse-time (string)
   "Return the Lisp timestamp of ISO 8601 STRING, or nil."
   (and (stringp string)

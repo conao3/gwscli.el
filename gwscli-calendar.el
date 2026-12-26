@@ -322,7 +322,7 @@ The rows stay visible until the events arrive."
                                (gwscli-calendar--on-day-p (cdr item) day))
                              gwscli-calendar--events)))
          (row (lambda (item) (gwscli-calendar--row item day)))
-         (now (current-time)))
+         (now (gwscli--display-time)))
     (if (equal day (gwscli-calendar--today))
         (let ((before (seq-take-while
                        (lambda (item)
@@ -494,13 +494,23 @@ Without START, the agenda begins today."
 
 (defun gwscli-calendar--event-buffer (item)
   "Return a detail buffer that shows ITEM."
-  (let ((buffer (get-buffer-create
-                 (format "*gwscli-event: %s*"
-                         (gwscli--sanitize-oneline (alist-get 'id (cdr item)))))))
+  (let* ((key (gwscli-calendar--key item))
+         (buffer
+          (or (seq-find
+               (lambda (candidate)
+                 (with-current-buffer candidate
+                   (and (derived-mode-p 'gwscli-calendar-event-mode)
+                        (equal key (gwscli-calendar--key gwscli-calendar--event)))))
+               (buffer-list))
+              (generate-new-buffer
+               (format "*gwscli-event: %s*" (gwscli--sanitize-oneline (cdr key)))))))
     (with-current-buffer buffer
       (unless (derived-mode-p 'gwscli-calendar-event-mode)
         (gwscli-calendar-event-mode))
-      (setq gwscli-calendar--event item)
+      (vow-token-cancel gwscli-calendar--token)
+      (setq gwscli-calendar--token nil
+            mode-line-process nil
+            gwscli-calendar--event item)
       (gwscli-calendar--render-event))
     buffer))
 
@@ -541,17 +551,17 @@ Without START, the agenda begins today."
                           :eventId (alist-get 'id event))
                     token)
       (lambda (data)
-        (when (buffer-live-p buffer)
+        (when (and (buffer-live-p buffer) (not (vow-token-cancelled token)))
           (with-current-buffer buffer
             (setq mode-line-process nil
                   gwscli-calendar--event (cons calendar data))
             (gwscli-calendar--render-event)))))
      (lambda (reason)
-       (when (buffer-live-p buffer)
+       (when (and (buffer-live-p buffer) (not (vow-token-cancelled token)))
          (with-current-buffer buffer
            (setq mode-line-process nil)
-           (force-mode-line-update)))
-       (message "%s" (gwscli--error-text reason))))))
+           (force-mode-line-update))
+         (message "%s" (gwscli--error-text reason)))))))
 
 (defun gwscli-calendar--person (person)
   "Return the one-line name and address of PERSON."

@@ -6,15 +6,22 @@ set -eu
 
 here=$(CDPATH= cd -- "$(dirname -- "$0")" && pwd)
 
+schema="$here/fixtures/schema"
+tmp=$(mktemp -d "$schema/.fetch.XXXXXX")
+trap 'rm -rf "$tmp"' EXIT
+
 fetch() {
-  curl -fsS "https://$1mcp.googleapis.com/mcp/v1" \
+  curl -fsS -o "$tmp/response" "https://$1mcp.googleapis.com/mcp/v1" \
     -H 'content-type: application/json' \
     -H 'accept: application/json, text/event-stream' \
-    --data '{"jsonrpc":"2.0","id":1,"method":"tools/list"}' |
-    jq --sort-keys --arg actions "$2" -f "$here/schema.jq" \
-      > "$here/fixtures/schema/$1.json.new"
-  mv "$here/fixtures/schema/$1.json.new" "$here/fixtures/schema/$1.json"
+    --data '{"jsonrpc":"2.0","id":1,"method":"tools/list"}'
+  jq -se --sort-keys --arg actions "$2" -f "$here/schema.jq" \
+    "$tmp/response" > "$tmp/$1.json"
 }
 
 fetch gmail "search_threads get_thread get_message list_labels label_thread unlabel_thread trash_thread untrash_thread create_draft update_draft send_message reply forward"
 fetch calendar "list_calendars list_events get_event create_event update_event delete_event respond_to_event"
+
+for service in gmail calendar; do
+  mv "$tmp/$service.json" "$schema/$service.json"
+done

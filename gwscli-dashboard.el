@@ -91,7 +91,7 @@
          (list (cons (propertize
                       (format "Mail: %s" (gwscli--sanitize-oneline gwscli-mail--query))
                       'face 'gwscli-heading)
-                     (sort (mapcar #'gwscli-mail--row gwscli-mail--threads)
+                     (sort (gwscli-mail--rows)
                            :lessp #'gwscli-mail--row-older-p
                            :reverse t))))
         mode-line-process (and (or (eq gwscli-mail--state 'loading)

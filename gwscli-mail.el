@@ -129,10 +129,15 @@ Offer only the label IDS when non-nil."
   "Return the messages of THREAD."
   (alist-get 'messages thread))
 
+(defun gwscli-mail--message-time (message)
+  "Return the timestamp of MESSAGE in seconds, defaulting to zero."
+  (let ((time (gwscli--parse-time (alist-get 'date message))))
+    (if time (float-time time) 0)))
+
 (defun gwscli-mail--latest (thread)
   "Return the message of THREAD with the latest date."
   (car (sort (gwscli-mail--messages thread)
-             :key (lambda (message) (or (alist-get 'date message) ""))
+             :key #'gwscli-mail--message-time
              :reverse t)))
 
 (defun gwscli-mail--name (message address)
@@ -173,14 +178,26 @@ Return nil when no operation is running or recorded."
   "Return a short local date for TIME."
   (cond
    ((null time) "")
-   ((equal (format-time-string "%F" time) (format-time-string "%F"))
+   ((equal (format-time-string "%F" time)
+           (format-time-string "%F" (gwscli--display-time)))
     (format-time-string "%H:%M" time))
    (t (format-time-string "%Y-%m-%d" time))))
 
-(defun gwscli-mail--row (item)
+(defvar-local gwscli-mail--row-times nil
+  "Latest message timestamps by thread ID for the displayed rows.")
+
+(defun gwscli-mail--rows ()
+  "Build mail rows and refresh their date sort keys."
+  (setq gwscli-mail--row-times (make-hash-table :test #'equal))
+  (mapcar (lambda (item) (gwscli-mail--row item gwscli-mail--row-times))
+          gwscli-mail--threads))
+
+(defun gwscli-mail--row (item &optional times)
   "Return the row ID and the cells for ITEM of `gwscli-mail--threads'.
+Record the first timestamp for each thread ID in TIMES when supplied.
 The cells are the date, the sender, the labels, and the subject."
   (pcase-let* ((`(,loaded-at . ,thread) item)
+               (id (alist-get 'id thread))
                (latest (gwscli-mail--latest thread))
                (time (gwscli--parse-time (alist-get 'date latest)))
                (status (gwscli-mail--thread-status thread loaded-at))
@@ -201,7 +218,10 @@ The cells are the date, the sender, the labels, and the subject."
                             "(no subject)"))
                (label-text (string-join (if status (cons (car status) names) names)
                                         ",")))
-    (list (cons 'thread (alist-get 'id thread))
+    ;; Match the first occurrence, like `gwscli-mail--find'.
+    (when (and times (not (gethash id times)))
+      (puthash id (if time (float-time time) 0) times))
+    (list (cons 'thread id)
           (vector
            (gwscli--cell (gwscli-mail--format-date time) face
                          (gwscli--format-time time))
@@ -219,16 +239,10 @@ The cells are the date, the sender, the labels, and the subject."
   (seq-find (lambda (item) (equal (alist-get 'id (cdr item)) id))
             gwscli-mail--threads))
 
-(defun gwscli-mail--row-time (row)
-  "Return the timestamp of the latest message for ROW as a number."
-  (let ((time (gwscli--parse-time
-               (alist-get 'date (gwscli-mail--latest
-                                 (cdr (gwscli-mail--find (cdar row))))))))
-    (if time (float-time time) 0)))
-
 (defun gwscli-mail--row-older-p (left right)
   "Return non-nil if the thread of row LEFT is older than that of RIGHT."
-  (< (gwscli-mail--row-time left) (gwscli-mail--row-time right)))
+  (< (gethash (cdar left) gwscli-mail--row-times 0)
+     (gethash (cdar right) gwscli-mail--row-times 0)))
 
 ;;; Searching
 
@@ -310,7 +324,7 @@ The rows stay visible until the results arrive."
 
 (defun gwscli-mail--render ()
   "Rebuild the rows of the current thread list."
-  (setq tabulated-list-entries (mapcar #'gwscli-mail--row gwscli-mail--threads)
+  (setq tabulated-list-entries (gwscli-mail--rows)
         mode-line-process (and (eq gwscli-mail--state 'loading) ":searching"))
   (gwscli--print-list)
   (gwscli--set-footer (gwscli-mail--status-lines))
@@ -772,7 +786,7 @@ Show its body when UNFOLD is non-nil."
 Fold every message that is read, except the last one."
   (let* ((inhibit-read-only t)
          (messages (sort (gwscli-mail--messages (cdr gwscli-mail--thread))
-                         :key (lambda (message) (or (alist-get 'date message) ""))))
+                         :key #'gwscli-mail--message-time))
          (last (car (last messages)))
          (target nil))
     (erase-buffer)

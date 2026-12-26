@@ -366,7 +366,9 @@ DIR records the invocations.  Buffers made by BODY are killed."
                   (append '("TZ=UTC0" "GWSCLI_FAKE_TODAY=2026-03-02")
                           process-environment)))
              (cl-letf (((symbol-function 'gwscli-calendar--today)
-                        (lambda () "2026-03-02")))
+                        (lambda () "2026-03-02"))
+                       ((symbol-function 'gwscli--display-time)
+                        (lambda () (encode-time 0 0 12 4 3 2026 t))))
                (save-window-excursion
                  ,@body))))
        (set-time-zone-rule nil)
@@ -592,11 +594,40 @@ DIR records the invocations.  Buffers made by BODY are killed."
             '(3 error t))
     (:equal (gwscli-tests--with-demo dir
               (gwscli-mail "in:inbox")
-              (goto-char (point-min))
-              (kill-buffer)
-              (gwscli-tests--settle)
-              gwscli--running)
-            0)))
+              (let* ((token gwscli-mail--token)
+                     (before (vow-token-cancelled token)))
+                (kill-buffer)
+                (prog1 (list before (vow-token-cancelled token))
+                  (gwscli-tests--settle))))
+            '(nil t))))
+
+(cort-deftest gwscli-mail/date-order
+  '((:equal (with-temp-buffer
+              (let* ((thread '((messages
+                                ((id . latest) (date . "2026-03-02T00:00:00Z"))
+                                ((id . earlier) (date . "2026-03-02T01:00:00+02:00"))
+                                ((id . missing))
+                                ((id . invalid) (date . "bad"))
+                                ((id . tie) (date . "2026-03-01T23:00:00Z")))))
+                     (gwscli-mail--thread (cons 0 thread))
+                     seen)
+                (cl-letf (((symbol-function 'gwscli-mail--insert-message)
+                           (lambda (message _index unfold)
+                             (push (list (alist-get 'id message) unfold) seen))))
+                  (gwscli-mail--render-thread))
+                (list (alist-get 'id (gwscli-mail--latest thread)) (nreverse seen))))
+            '(latest ((missing nil) (invalid nil) (earlier nil) (tie nil) (latest t))))
+    (:equal (with-temp-buffer
+              (setq gwscli-mail--threads
+                    '((0 (id . "a"))
+                      (0 (id . "b") (messages ((date . "2026-03-01T00:00:00Z"))))
+                      (0 (id . "a") (messages ((date . "2026-03-02T00:00:00Z"))))))
+              (let* ((rows (gwscli-mail--rows))
+                     (before (gwscli-mail--row-older-p (car rows) (cadr rows))))
+                (setq gwscli-mail--threads (cdr gwscli-mail--threads))
+                (gwscli-mail--rows)
+                (list before (gwscli-mail--row-older-p (cadr rows) (car rows)))))
+            '(t t))))
 
 (cort-deftest gwscli-mail/archive-and-restore
   '((:equal (gwscli-tests--with-demo dir
@@ -784,6 +815,28 @@ DIR records the invocations.  Buffers made by BODY are killed."
                                            (gwscli-tests--footer))
                            t))))
             '(2 t))))
+
+(cort-deftest gwscli-calendar/event-identity
+  '((:equal (gwscli-tests--with-demo dir
+              (pcase-let* ((a '(((id . "a")) (id . "same")))
+                           (b '(((id . "b")) (id . "same")))
+                           (first (gwscli-calendar--event-buffer a))
+                           (second (gwscli-calendar--event-buffer b))
+                           (`(,pending ,resolve ,_) (vow-with-resolvers)))
+                (with-current-buffer first
+                  (cl-letf (((symbol-function 'gwscli--call)
+                             (lambda (&rest _) pending)))
+                    (let* ((reload (gwscli-calendar--load-event))
+                           (token gwscli-calendar--token)
+                           (again (gwscli-calendar--event-buffer a)))
+                      (funcall resolve '((id . "same") (summary . "stale")))
+                      (vow-wait reload 1)
+                      (list (eq first second) (eq first again)
+                            (vow-token-cancelled token)
+                            (equal a gwscli-calendar--event)
+                            (with-current-buffer second
+                              (equal b gwscli-calendar--event))))))))
+            '(nil t t t t))))
 
 (cort-deftest gwscli-calendar/time-input
   '((:equal (gwscli-calendar--parse-input "2026-03-02 09:30") '("2026-03-02" "09:30"))
