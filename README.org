@@ -2,22 +2,63 @@
 #+html: <p align="center"><img src="docs/assets/banner.png" alt="gwscli.el: Emacs frontend for Gmail and Google Calendar via gwscli" width="880"></p>
 #+html: <p align="center"><strong>Emacs frontend for Gmail and Google Calendar via gwscli</strong></p>
 #+html: <p align="center"><a href="https://elispore.conao3.com/?q=repo:conao3/gwscli.el"><img src="https://img.shields.io/badge/elispore-gwscli.el-c96442" alt="elispore"></a> <a href="https://github.com/conao3/gwscli.el/actions/workflows/ci.yml"><img src="https://github.com/conao3/gwscli.el/actions/workflows/ci.yml/badge.svg?branch=master" alt="CI"></a> <a href="LICENSE"><img src="https://img.shields.io/github/license/conao3/gwscli.el" alt="License: GPL-3.0-or-later"></a> <a href="gwscli.el"><img src="https://img.shields.io/badge/Emacs-31.1%2B-7F5AB6" alt="Emacs 31.1+"></a> <a href="https://github.com/conao3/gwscli.el/stargazers"><img src="https://img.shields.io/github/stars/conao3/gwscli.el?style=flat" alt="GitHub stars"></a></p>
-#+html: <p align="center"><a href="#install">Install</a> | <a href="#usage">Usage</a> | <a href="#safety">Safety</a> | <a href="#license">License</a></p>
+#+html: <p align="center"><a href="#before-and-after">Before and after</a> | <a href="#install">Install</a> | <a href="#usage">Usage</a> | <a href="#safety">Safety</a> | <a href="#name">Name</a> | <a href="#license">License</a></p>
 #+html: <h1>gwscli.el</h1>
 
-Switching to a web browser to triage Gmail threads, search messages, or inspect Google Calendar events breaks keyboard-driven workflows in Emacs. =gwscli.el= provides an Emacs frontend for Gmail and Google Calendar backed by a fixed allowlist of =gwscli= actions. It requires Emacs 31.1+, =vow= 0.0.1+, and the =gwscli= executable on your =PATH=.
+Switching to browser tabs to triage Gmail threads and check Google Calendar breaks keyboard-driven Emacs workflows, while custom API scripts force you to manage OAuth client state yourself. =gwscli.el= brings Gmail and Google Calendar into Emacs buffers on top of Google's official [[https://developers.google.com/workspace/guides/workspace-cli][Google Workspace CLI]] (=gwscli=). Try it with Nix in one command, or run =M-x gwscli-dashboard= after installing:
+
+#+begin_src shell
+nix run github:conao3/gwscli.el
+#+end_src
+
+#+html: <p align="center"><img src="docs/assets/screenshot-dashboard.png" alt="Dashboard buffer showing upcoming calendar events, a current-time marker, and unread Gmail threads" width="820"></p>
+
+Screenshots show placeholder =example.com= data in the =modus-operandi= theme.
+
+* Before and after
+
+Running =gwscli= MCP commands from a terminal returns raw JSON blobs, and flipping back to browser tabs pulls your hands off the keyboard. =gwscli.el= turns those responses into interactive Emacs buffers backed by a fixed allowlist of =gwscli= actions.
+
+Before (shell calls and browser tabs):
+
+#+begin_src shell
+gwscli gmail search_threads --query="in:inbox is:unread"
+gwscli calendar list_events --calendarId=primary
+# Copy thread IDs, open Gmail in a browser to fold quotes or save drafts
+#+end_src
+
+After (inside Emacs):
+
+#+begin_example
+M-x gwscli-dashboard   ; upcoming events + unread inbox in one buffer
+M-x gwscli-mail        ; search threads, fold quotes with TAB, undo with U
+M-x gwscli-calendar    ; 7-day agenda with create, edit, delete, and RSVP
+#+end_example
+
+In a thread buffer, =TAB= folds messages and quoted blocks, =r= or =R= opens a =message-mode= draft buffer where =C-x C-s= saves to Gmail, and =U= undoes an archive or trash action from the current session. When =gwscli= asks for approval before a write operation, =gwscli.el= surfaces the prompt in the Emacs minibuffer.
 
 * Install
 
-Install =vow= and =gwscli.el= from Git using =package-vc-install= or =leaf=:
+=gwscli.el= requires Emacs 31.1+, [[https://github.com/conao3/vow.el][vow]] 0.0.1+, and an authenticated =gwscli= binary on your =PATH=:
+
+#+begin_src shell
+gwscli auth setup --oauth_client_file=~/Downloads/client_secret.json
+gwscli auth login gmail calendar
+#+end_src
+
+Install =vow= and =gwscli.el= with built-in =package-vc-install=:
 
 #+begin_src emacs-lisp
-;; Built-in package-vc
+(package-vc-install "https://github.com/conao3/vow.el")
 (package-vc-install "https://github.com/conao3/gwscli.el")
 #+end_src
 
+Or configure both with =leaf=:
+
 #+begin_src emacs-lisp
-;; With leaf
+(leaf vow
+  :vc (:url "https://github.com/conao3/vow.el"))
+
 (leaf gwscli
   :vc (:url "https://github.com/conao3/gwscli.el")
   :commands (gwscli-mail
@@ -28,16 +69,47 @@ Install =vow= and =gwscli.el= from Git using =package-vc-install= or =leaf=:
 
 * Usage
 
-Launch views interactively with =M-x=:
+Every list and viewer binds =g= to reload, =q= to close, =b= to open the item in a web browser, and =w= to copy its URL. All views support Emacs bookmarks, so =C-x r m= saves a mail search, calendar, or dashboard view and =C-x r b= reopens it.
 
-- =M-x gwscli-mail=: open your Gmail inbox and read threads.
-- =M-x gwscli-mail-search=: run a Gmail search query and inspect matching threads.
-- =M-x gwscli-calendar=: view your Google Calendar schedule and event details.
-- =M-x gwscli-dashboard=: open the combined Gmail and Calendar dashboard.
+** Mail
 
-All views integrate with standard Emacs bookmarks, so you can save a mail search or calendar view with =C-x r m= and reopen it with =C-x r b=.
+=M-x gwscli-mail= opens threads matching a [[https://support.google.com/mail/answer/7190][Gmail search query]], and =M-x gwscli-mail-search= updates the query in place.
 
-Example keybinding setup:
+| Key       | Action                                         |
+|-----------+------------------------------------------------|
+| =RET=     | Open the thread at point                       |
+| =s= / =+= | Change the query / load more threads           |
+| =a= / =d= | Archive / move to Trash                        |
+| =U=       | Undo an archive or trash action in the session |
+| =u= / =*= | Toggle unread / star                           |
+| =l= / =L= | Add / remove a label                           |
+| =c=       | Compose a new draft                            |
+
+#+html: <p align="center"><img src="docs/assets/screenshot-mail.png" alt="Mail list buffer showing Gmail threads with date, sender, labels, and subject" width="820"></p>
+
+Inside a thread buffer, =TAB= folds the message or citation at point, =n= and =p= move between messages, =r= and =R= draft a reply to the sender or everyone, and =I= loads remote HTML images. Inside a draft buffer, =C-x C-s= saves to Gmail and updates the same draft on subsequent saves.
+
+#+html: <p align="center"><img src="docs/assets/screenshot-thread.png" alt="Thread buffer with one folded message and one expanded message" width="820"></p>
+
+** Calendar
+
+=M-x gwscli-calendar= lists the next 7 days across your calendars.
+
+| Key             | Action                            |
+|-----------------+-----------------------------------|
+| =RET=           | Show event details                |
+| =f= / =B= / =.= | Next days / previous days / today |
+| =j=             | Jump to a date                    |
+| =c= / =e= / =d= | Create / edit / delete an event   |
+| =r=             | Respond to an invitation          |
+
+#+html: <p align="center"><img src="docs/assets/screenshot-calendar.png" alt="Calendar agenda buffer grouped by day" width="820"></p>
+
+** Dashboard
+
+=M-x gwscli-dashboard= shows upcoming events (2 days by default) and matching Gmail threads (=in:inbox is:unread=) in one buffer. Mail and calendar keys operate on the row at point, edits propagate to every open buffer showing that item, and =M= or =C= jumps to the full mail or calendar list.
+
+** Keybindings
 
 #+begin_src emacs-lisp
 (keymap-global-set "C-c g d" #'gwscli-dashboard)
@@ -46,17 +118,44 @@ Example keybinding setup:
 (keymap-global-set "C-c g c" #'gwscli-calendar)
 #+end_src
 
+** Options
+
+| Option                      | Default              | Purpose                                  |
+|-----------------------------+----------------------+------------------------------------------|
+| =gwscli-program=            | =gwscli=             | Executable name or path                  |
+| =gwscli-process-timeout=    | =30=                 | Timeout in seconds per call              |
+| =gwscli-process-max=        | =6=                  | Maximum concurrent =gwscli= processes    |
+| =gwscli-mail-query=         | =in:inbox=           | Default query for =gwscli-mail=          |
+| =gwscli-mail-page-size=     | =50=                 | Threads fetched per page                 |
+| =gwscli-mail-own-addresses= | =nil=                | Extra addresses excluded from replies    |
+| =gwscli-calendar-ids=       | =nil=                | Calendar IDs to show, or =nil= for all   |
+| =gwscli-calendar-days=      | =7=                  | Days shown in =gwscli-calendar=          |
+| =gwscli-dashboard-query=    | =in:inbox is:unread= | Gmail query for =gwscli-dashboard=       |
+| =gwscli-dashboard-days=     | =2=                  | Days of events in =gwscli-dashboard=     |
+
 * Safety
 
-=gwscli.el= enforces strict client-side guardrails around external commands and untrusted message content:
+=gwscli.el= enforces client-side boundaries around external commands and untrusted mail content:
 
-- *Fixed action allowlist*: only explicitly permitted =gwscli= subcommands are invoked.
-- *Draft-only mail*: excludes =send_message=, =reply=, and =forward= so messages stay in drafts until sent from another client.
-- *Credential hygiene*: rejects the =--oauth_token= CLI flag to keep tokens out of process arguments.
-- *Remote image blocking*: holds back external images in HTML mail until you explicitly press =I=.
-- *Link scheme filtering*: allows only =http= and =https= URLs when opening links.
-- *Calendar guest confirmation*: prompts before sending guest notifications on calendar updates.
+- *Fixed action allowlist*: =gwscli--actions= permits only explicit read and write actions for =gmail= and =calendar=.
+- *Draft-only mail*: omits =send_message=, =reply=, and =forward= from the allowlist, and mail-sending commands in draft buffers signal an error so messages stay in Gmail drafts.
+- *Credential hygiene*: rejects =--oauth_token= and =--oauth-token= arguments so bearer tokens never appear in local process tables.
+- *Remote image blocking*: blocks external images in HTML messages until you press =I=.
+- *Link scheme filtering*: opens only =http= and =https= URLs.
+- *Calendar guest confirmation*: prompts before setting =--notificationLevel= to notify guests on event updates or deletions.
+
+=gwscli= accepts draft and event bodies as command-line arguments, so other local processes on the same host can read that text while a save runs.
+
+* Name
+
+The name comes from =gwscli=, Google's official command-line MCP client for Google Workspace (=*.googleapis.com/mcp/v1=).
+
+=gwscli.el= succeeds [[https://github.com/conao3/gog.el][gog.el]] (archived) as an independent package with no shared code. Three =gwscli= MCP constraints shape its behavior:
+
+- =gwscli= stores 1 signed-in account per OS user with no account-switch flag. Run =gwscli auth logout= and =gwscli auth login= in a terminal to switch accounts.
+- =gwscli= has no draft-deletion action. =C-c C-k= closes the draft buffer, and any draft saved to Gmail remains there.
+- =gwscli= has no attachment-download action. The thread viewer lists attachment names and types, and =b= opens the thread in Gmail.
 
 * License
 
-GPL-3.0-or-later. See [[file:LICENSE][LICENSE]] for details.
+GPL-3.0-or-later. See [[file:LICENSE][LICENSE]].
